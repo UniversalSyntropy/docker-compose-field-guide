@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- MCP server: `mcp` dependency limited to `<2` — the 2.x SDK renamed `mcp.server.fastmcp`, so a
+  fresh install failed on import and the CI smoke test failed
+
 ### Added
 
 - v1.2 roadmap (`docs/ROADMAP.md`): verification depth (per-service linter, CI boot tests,
