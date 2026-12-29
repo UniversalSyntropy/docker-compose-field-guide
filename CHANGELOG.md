@@ -21,6 +21,10 @@
 
 ### Changed
 
+- Pin refresh from the first pin audit: Traefik v3.6.2 → v3.8.3, Pi-hole 2026.05.0 → 2026.12.0,
+  Nextcloud 32.0.5 → 32.0.15, MariaDB 11.8.4 → 11.8.10, Redis 7.4.9 → 7.4.12 (Nextcloud recipe).
+  cAdvisor v0.55.1 → v0.62.0 and a new registry: upstream moved from `gcr.io/cadvisor/cadvisor`
+  to `ghcr.io/google/cadvisor`, so the old pin could never show an update
 - Template: Postgres 16.6 → 18.7. The data mount moved to `/var/lib/postgresql`, because the
   18+ image refuses the old `/var/lib/postgresql/data` mount (found by the CI boot test on the
   Dependabot bump). New gotcha in Best practices §4.1 and a Troubleshooting entry

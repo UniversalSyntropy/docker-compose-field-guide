@@ -46,7 +46,7 @@ services:
     # Nextcloud majors get roughly a year of support, and existing installs
     # must upgrade one major at a time — don't jump an existing 30.x install
     # straight to this tag.
-    image: nextcloud:32.0.5-apache
+    image: nextcloud:32.0.15-apache
     # --- Security ---
     # Cannot use <<: *default-security because Apache binds to port 80.
     security_opt:
@@ -116,7 +116,7 @@ services:
   # ---------------------------------------------------------------------------
   nextcloud-db:
     container_name: nextcloud-db
-    image: mariadb:11.8.4
+    image: mariadb:11.8.10
     <<: *default-security
     # EXCEPTION: MariaDB needs SYS_NICE for thread priority management.
     # Without it, the container logs warnings on every startup.
@@ -165,7 +165,7 @@ services:
   # ---------------------------------------------------------------------------
   nextcloud-cache:
     container_name: nextcloud-cache
-    image: redis:7.4.9
+    image: redis:7.4.12
     <<: *default-security
     # EXCEPTION: the entrypoint starts as root, chowns /data, then drops to
     # the redis user — it needs these three capabilities to do that.
