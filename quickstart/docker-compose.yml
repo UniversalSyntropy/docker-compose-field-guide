@@ -56,7 +56,7 @@ services:
   # ---------------------------------------------------------------------------
   homepage:
     container_name: homepage
-    image: ghcr.io/gethomepage/homepage:v1.2.0
+    image: ghcr.io/gethomepage/homepage:v2.11.0
     <<: *default-security
     read_only: true
     tmpfs:
