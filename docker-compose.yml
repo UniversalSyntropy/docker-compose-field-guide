@@ -155,11 +155,13 @@ services:
     image: redis:8.12.2
     <<: *default-security
     # EXCEPTION: the entrypoint starts as root, chowns /data, then drops to
-    # the redis user — it needs these three capabilities to do that.
+    # the redis user and clears its capability bounding set (Redis 8 uses
+    # setpriv for this, which needs SETPCAP; Redis 7 used gosu and did not).
     # Compensation: everything else stays dropped, read-only root filesystem.
     cap_add:
       - CHOWN
       - SETGID
+      - SETPCAP
       - SETUID
     read_only: true
     tmpfs:

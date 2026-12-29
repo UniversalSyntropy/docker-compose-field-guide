@@ -127,6 +127,7 @@ jobs:
             file: quickstart/docker-compose.yml
           - name: traefik
             file: recipes/traefik.yml
+            override: .github/boot-test/traefik.override.yml
           - name: nextcloud
             file: recipes/nextcloud.yml
           - name: pihole
