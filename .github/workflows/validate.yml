@@ -43,18 +43,16 @@ jobs:
           python-version: "3.10"
       - name: Install dependencies
         run: pip install -r mcp-server/requirements.txt
-      - name: Import server and run the linter on repo compose files
+      - name: Linter tests (includes every repo compose file)
+        run: cd mcp-server && python -m unittest -v
+      - name: Import server and call the linter tool
         run: |
           cd mcp-server
           python -c "
           import server
-          for f in ['../docker-compose.yml', '../recipes/pihole.yml',
-                    '../recipes/nextcloud.yml', '../recipes/traefik.yml',
-                    '../monitoring/docker-compose.yml',
-                    '../quickstart/docker-compose.yml']:
-              result = server.check_compose_text(open(f).read())
-              assert 'No issues found' in result, f'{f}: {result}'
-          print('server imports; all repo compose files pass the linter')
+          result = server.check_compose_text(open('../docker-compose.yml').read())
+          assert result.startswith('No issues found'), result
+          print('server imports; check_compose_text runs')
           "
 
   compose-validate:

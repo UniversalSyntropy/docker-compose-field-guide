@@ -7,8 +7,20 @@
 - MCP server: `mcp` dependency limited to `<2` — the 2.x SDK renamed `mcp.server.fastmcp`, so a
   fresh install failed on import and the CI smoke test failed
 
+### Changed
+
+- MCP server linter now parses the YAML and checks each service on its own (roadmap item 1.1).
+  Findings name the service and are split into issues and advisories. A comment no longer
+  satisfies a check; an untagged image behind a registry port is flagged; `privileged` and
+  `# EXCEPTION:` comments are handled; three more standards are checked (`container_name`,
+  `read_only`, secrets read from `.env`). Adds `pyyaml` as a dependency
+- The `0.0.0.0` port finding is now an advisory with corrected text — a port with no host IP
+  also publishes on every interface
+
 ### Added
 
+- `mcp-server/compose_lint.py` runs as a CLI without MCP (`python mcp-server/compose_lint.py <file>`)
+- Linter tests (`mcp-server/test_compose_lint.py`), run in CI
 - v1.2 roadmap (`docs/ROADMAP.md`): verification depth (per-service linter, CI boot tests,
   `validate_compose` tool, pin-currency checks), a hardened blocks catalogue, and a
   three-wave recipe expansion across ~26 popular self-hosted stacks — each built with the
