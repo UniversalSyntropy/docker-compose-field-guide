@@ -12,6 +12,9 @@ on:
     paths:
       - "scripts/pin-audit.sh"
       - ".github/workflows/pin-audit.yml"
+      - ".github/pin-audit/**"
+      - "**/docker-compose.yml"
+      - "recipes/*.yml"
 
 permissions:
   contents: read

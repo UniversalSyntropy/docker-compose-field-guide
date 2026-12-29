@@ -1,0 +1,39 @@
+# Pin audit accept list for louislam/uptime-kuma
+# Read by scripts/pin-audit.sh. Each entry has a reason and an expiry date;
+# after that date the finding fails the audit again and must be re-checked.
+# Accept a finding only when the pinned tag is the newest one and upstream
+# has not shipped a fix.
+vulnerabilities:
+  - id: CVE-2024-24790
+    statement: "Accepted 2026-12-29. 2.5.13 was the newest tag at that date and upstream had not shipped a fix. The stack is LAN-facing per the guide scope. Re-check at expiry or at the next release."
+    expired_at: 2027-03-29
+  - id: CVE-2025-68121
+    statement: "Accepted 2026-12-29. 2.5.13 was the newest tag at that date and upstream had not shipped a fix. The stack is LAN-facing per the guide scope. Re-check at expiry or at the next release."
+    expired_at: 2027-03-29
+  - id: CVE-2026-118333
+    statement: "Accepted 2026-12-29. 2.5.13 was the newest tag at that date and upstream had not shipped a fix. The stack is LAN-facing per the guide scope. Re-check at expiry or at the next release."
+    expired_at: 2027-03-29
+  - id: CVE-2026-118337
+    statement: "Accepted 2026-12-29. 2.5.13 was the newest tag at that date and upstream had not shipped a fix. The stack is LAN-facing per the guide scope. Re-check at expiry or at the next release."
+    expired_at: 2027-03-29
+  - id: CVE-2026-153128
+    statement: "Accepted 2026-12-29. 2.5.13 was the newest tag at that date and upstream had not shipped a fix. The stack is LAN-facing per the guide scope. Re-check at expiry or at the next release."
+    expired_at: 2027-03-29
+  - id: CVE-2026-126837
+    statement: "Accepted 2026-12-29. 2.5.13 was the newest tag at that date and upstream had not shipped a fix. The stack is LAN-facing per the guide scope. Re-check at expiry or at the next release."
+    expired_at: 2027-03-29
+  - id: CVE-2026-137199
+    statement: "Accepted 2026-12-29. 2.5.13 was the newest tag at that date and upstream had not shipped a fix. The stack is LAN-facing per the guide scope. Re-check at expiry or at the next release."
+    expired_at: 2027-03-29
+  - id: CVE-2026-41242
+    statement: "Accepted 2026-12-29. 2.5.13 was the newest tag at that date and upstream had not shipped a fix. The stack is LAN-facing per the guide scope. Re-check at expiry or at the next release."
+    expired_at: 2027-03-29
+  - id: CVE-2026-59873
+    statement: "Accepted 2026-12-29. 2.5.13 was the newest tag at that date and upstream had not shipped a fix. The stack is LAN-facing per the guide scope. Re-check at expiry or at the next release."
+    expired_at: 2027-03-29
+  - id: CVE-2026-77414
+    statement: "Accepted 2026-12-29. 2.5.13 was the newest tag at that date and upstream had not shipped a fix. The stack is LAN-facing per the guide scope. Re-check at expiry or at the next release."
+    expired_at: 2027-03-29
+  - id: CVE-2026-77415
+    statement: "Accepted 2026-12-29. 2.5.13 was the newest tag at that date and upstream had not shipped a fix. The stack is LAN-facing per the guide scope. Re-check at expiry or at the next release."
+    expired_at: 2027-03-29

@@ -39,7 +39,9 @@
 ### Added
 
 - `scripts/pin-audit.sh` and a weekly Pin Audit workflow: scans every pinned image in the repo
-  with Trivy and fails on a critical CVE that a newer version fixes (roadmap item 1.4)
+  with Trivy and fails on a critical CVE that a newer version fixes (roadmap item 1.4). Findings that
+  no newer tag fixes go in `.github/pin-audit/<image>.yaml` with a reason and an expiry date.
+  The audit also runs on any pull request that changes a compose file
 - `scripts/boot-test.sh`: boots a compose file with throwaway secrets and data, waits for every
   service to be healthy, then removes everything. CI now boots the template, monitoring,
   quickstart and all recipes with their hardening intact (roadmap item 1.2) — the old live test

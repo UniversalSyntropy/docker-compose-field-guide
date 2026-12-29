@@ -1,0 +1,11 @@
+# Pin audit accept list for postgres
+# Read by scripts/pin-audit.sh. Each entry has a reason and an expiry date;
+# after that date the finding fails the audit again and must be re-checked.
+# Accept a finding only when the pinned tag is the newest one and upstream
+# has not shipped a fix.
+vulnerabilities:
+  - id: CVE-2025-68121
+    paths:
+      - "usr/local/bin/gosu"
+    statement: "Accepted 2026-12-29. In the gosu helper only, which the entrypoint uses to drop privileges; gosu opens no TLS connection. Newest tag at that date; upstream has not rebuilt gosu."
+    expired_at: 2027-03-29

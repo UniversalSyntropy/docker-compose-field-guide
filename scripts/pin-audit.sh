@@ -10,6 +10,9 @@
 #   scripts/pin-audit.sh                 # CRITICAL, fixable only
 #   PIN_AUDIT_SEVERITY=HIGH,CRITICAL scripts/pin-audit.sh
 #
+# Accepted findings live in .github/pin-audit/<image>.yaml, each with a
+# reason and an expiry date.
+#
 # Exit code 1 if any image has a finding at the chosen severity that a newer
 # version fixes. Pulls every image — check free disk space first.
 # =============================================================================
@@ -19,6 +22,7 @@ repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 severity="${PIN_AUDIT_SEVERITY:-CRITICAL}"
 trivy_image="aquasec/trivy:0.77.0"
 cache_dir="${PIN_AUDIT_CACHE:-${repo_root}/.pin-audit-cache}"
+accept_dir="${repo_root}/.github/pin-audit"
 summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
 mkdir -p "$cache_dir"
 
@@ -39,12 +43,26 @@ failed=0
 while IFS= read -r image; do
   [ -n "$image" ] || continue
   echo "=== ${image} ==="
+  # Accept list, one file per image repository (tag and registry port
+  # stripped, "/" becomes "_"): .github/pin-audit/<name>.yaml
+  repo="${image%@*}"
+  case "${repo##*/}" in *:*) repo="${repo%:*}" ;; esac
+  accept_file="${accept_dir}/$(echo "$repo" | tr '/' '_').yaml"
+  accept_args=()
+  note="pass"
+  if [ -f "$accept_file" ]; then
+    accept_args=(-v "${accept_file}:/accept.yaml:ro")
+    note="pass (accept list applied)"
+    echo "accept list: ${accept_file#"$repo_root"/}"
+  fi
   if docker run --rm \
     -v /var/run/docker.sock:/var/run/docker.sock:ro \
     -v "${cache_dir}:/root/.cache" \
+    "${accept_args[@]+"${accept_args[@]}"}" \
     "$trivy_image" image --quiet --scanners vuln --ignore-unfixed \
+    ${accept_args[@]+--ignorefile /accept.yaml} \
     --severity "$severity" --exit-code 1 --no-progress "$image"; then
-    echo "| \`${image}\` | pass |" >> "$summary"
+    echo "| \`${image}\` | ${note} |" >> "$summary"
   else
     echo "| \`${image}\` | **findings** |" >> "$summary"
     failed=$((failed + 1))
