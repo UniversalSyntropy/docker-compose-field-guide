@@ -163,7 +163,7 @@ services:
   # ---------------------------------------------------------------------------
   snmp-exporter:
     container_name: snmp-exporter
-    image: prom/snmp-exporter:v0.30.1
+    image: prom/snmp-exporter:v0.31.0
     <<: *default-security
     read_only: true
     ports:
