@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# =============================================================================
+# pin-audit.sh — Scan every pinned image in the repo for fixable CVEs
+# =============================================================================
+# A pinned tag is safe on the day it is pinned. It then rots: v1.1.0 fixed a
+# CVSS 10.0 pin that had sat for months. This script lists every `image:` in
+# the repo's compose files and scans each with Trivy.
+#
+# Usage:
+#   scripts/pin-audit.sh                 # CRITICAL, fixable only
+#   PIN_AUDIT_SEVERITY=HIGH,CRITICAL scripts/pin-audit.sh
+#
+# Exit code 1 if any image has a finding at the chosen severity that a newer
+# version fixes. Pulls every image — check free disk space first.
+# =============================================================================
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+severity="${PIN_AUDIT_SEVERITY:-CRITICAL}"
+trivy_image="aquasec/trivy:0.77.0"
+cache_dir="${PIN_AUDIT_CACHE:-${repo_root}/.pin-audit-cache}"
+summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
+mkdir -p "$cache_dir"
+
+cd "$repo_root"
+# Every image in a compose file; the template's placeholder is not a real image
+images="$(grep -hE '^[[:space:]]*image:' docker-compose.yml ./*/docker-compose.yml recipes/*.yml \
+  | sed -E 's/^[[:space:]]*image:[[:space:]]*//; s/[[:space:]]*#.*$//; s/^["'"'"']//; s/["'"'"']$//' \
+  | grep -v '^your-app:' | sort -u)"
+
+{
+  echo "## Pin audit (${severity}, fixable only)"
+  echo ""
+  echo "| Image | Result |"
+  echo "| --- | --- |"
+} >> "$summary"
+
+failed=0
+while IFS= read -r image; do
+  [ -n "$image" ] || continue
+  echo "=== ${image} ==="
+  if docker run --rm \
+    -v /var/run/docker.sock:/var/run/docker.sock:ro \
+    -v "${cache_dir}:/root/.cache" \
+    "$trivy_image" image --quiet --scanners vuln --ignore-unfixed \
+    --severity "$severity" --exit-code 1 --no-progress "$image"; then
+    echo "| \`${image}\` | pass |" >> "$summary"
+  else
+    echo "| \`${image}\` | **findings** |" >> "$summary"
+    failed=$((failed + 1))
+  fi
+  # Keep disk use flat: the scan is done, drop the image
+  docker image rm "$image" >/dev/null 2>&1 || true
+done <<< "$images"
+
+if [ "$failed" -gt 0 ]; then
+  echo "FAIL: ${failed} image(s) have ${severity} findings with a fix available" >&2
+  exit 1
+fi
+echo "PASS: no ${severity} findings with a fix available"

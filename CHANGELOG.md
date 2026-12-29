@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Dependabot: the placeholder image `your-app` is ignored (its lookup failed every run); the
+  `/recipes` entry is removed because Dependabot does not find `recipes/<name>.yml` files —
+  recipe pins currently get the CVE scan only
 - Template, Nextcloud and Pi-hole did not start with their hardening on: Postgres, MariaDB,
   Redis, the Nextcloud app and Pi-hole start as root, chown their data and drop to a service
   user, which `cap_drop: ALL` blocks. Each service now adds back the minimal capabilities with
@@ -31,6 +34,8 @@
 
 ### Added
 
+- `scripts/pin-audit.sh` and a weekly Pin Audit workflow: scans every pinned image in the repo
+  with Trivy and fails on a critical CVE that a newer version fixes (roadmap item 1.4)
 - `scripts/boot-test.sh`: boots a compose file with throwaway secrets and data, waits for every
   service to be healthy, then removes everything. CI now boots the template, monitoring,
   quickstart and all recipes with their hardening intact (roadmap item 1.2) — the old live test

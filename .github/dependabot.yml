@@ -16,6 +16,10 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    # The template's app image is a placeholder — a registry lookup for it
+    # fails and marks the whole update run as failed
+    ignore:
+      - dependency-name: "your-app"
     commit-message:
       prefix: "docker"
     labels:
@@ -46,17 +50,11 @@ updates:
       - "dependencies"
       - "docker"
 
-  # Docker images in recipes
-  - package-ecosystem: "docker-compose"
-    directory: "/recipes"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    commit-message:
-      prefix: "docker"
-    labels:
-      - "dependencies"
-      - "docker"
+  # recipes/ is not listed: Dependabot only finds compose files with a
+  # standard name (docker-compose.yml), so it reports "no files found" for
+  # recipes/<name>.yml. Until recipes move to one folder each, their pins
+  # are covered by the weekly CVE scan only (.github/workflows/pin-audit.yml)
+  # and need a manual version check.
 
   # GitHub Actions versions
   - package-ecosystem: "github-actions"
