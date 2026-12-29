@@ -4,6 +4,13 @@
 
 ### Fixed
 
+- Template, Nextcloud and Pi-hole did not start with their hardening on: Postgres, MariaDB,
+  Redis, the Nextcloud app and Pi-hole start as root, chown their data and drop to a service
+  user, which `cap_drop: ALL` blocks. Each service now adds back the minimal capabilities with
+  an inline exception note (Best practices §3.2). Redis 8 also needs `SETPCAP`; Pi-hole FTL
+  runs as root because `no-new-privileges` blocks its file capabilities
+- Quickstart: Homepage health check used `localhost`, which did not reach the IPv4 listener
+- Monitoring: the header now states that Prometheus and Grafana must own their data directories
 - Quickstart: Homepage restarted in a loop — `PUID`/`PGID` made the entrypoint `chown` the app
   directory, which fails under `read_only` + `cap_drop: ALL`. Found by the first boot test
 - MCP server: `mcp` dependency limited to `<2` — the 2.x SDK renamed `mcp.server.fastmcp`, so a

@@ -11,8 +11,8 @@ inline where an application requires them.
 
 | Recipe | What it runs | Key exceptions |
 | ------ | ------------ | -------------- |
-| [pihole.yml](pihole.yml) | Pi-hole DNS ad blocker | `NET_BIND_SERVICE`, `NET_RAW` (DNS + optional DHCP) |
-| [nextcloud.yml](nextcloud.yml) | Nextcloud + MariaDB + Redis | `NET_BIND_SERVICE` (Apache), `SYS_NICE` (MariaDB), writable app dir |
+| [pihole.yml](pihole.yml) | Pi-hole DNS ad blocker | `NET_BIND_SERVICE`, `NET_RAW` (DNS + optional DHCP), entrypoint capabilities, FTL as root |
+| [nextcloud.yml](nextcloud.yml) | Nextcloud + MariaDB + Redis | `NET_BIND_SERVICE` (Apache), `SYS_NICE` (MariaDB), entrypoint capabilities, writable app dir |
 | [traefik.yml](traefik.yml) | Traefik v3 reverse proxy with HTTPS | `NET_BIND_SERVICE`, Docker socket (read-only) |
 
 ---
@@ -50,6 +50,11 @@ Every recipe applies these defaults (or documents why it can't):
 - Healthchecks — on every service with an available endpoint
 - Network isolation — separate networks per trust zone
 - Docker secrets — for all passwords (never inline or in `.env`)
+
+"Entrypoint capabilities" means `CHOWN`, `SETGID`, `SETUID` and, where the image needs them,
+`DAC_OVERRIDE` and `FOWNER`. Images that start as root, take ownership of their data and then
+drop to a service user restart in a loop without them. Every recipe is boot-tested in CI with
+its hardening on, so the listed set is the set that starts.
 
 When a recipe breaks a default, the exception is documented with:
 
