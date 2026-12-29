@@ -7,8 +7,8 @@ with Claude Code, VS Code, Cursor, and any MCP-compatible client.
 ## Requirements
 
 - Python 3.10+
-- `mcp>=1.2.0` (`pip install mcp`) — the `mcp.server.fastmcp` module used by `server.py`
-  only exists from 1.2.0
+- `mcp>=1.2.0,<2` (`pip install -r mcp-server/requirements.txt`) — the `mcp.server.fastmcp`
+  module used by `server.py` only exists from 1.2.0, and 2.x renamed it
 
 ## Available tools
 
