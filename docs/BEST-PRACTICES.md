@@ -365,9 +365,14 @@ the change. Hardening isn't done until every hardened service is confirmed to st
 | Type | Syntax | Use When |
 |------|--------|----------|
 | Bind mount | `./config:/app/config:ro` | Config files you edit on the host |
-| Bind mount (data) | `${DATA_DIR}/postgres:/var/lib/postgresql/data` | Data you need to backup directly |
-| Named volume | `db-data:/var/lib/postgresql/data` | Docker-managed, better performance on macOS/Windows |
+| Bind mount (data) | `${DATA_DIR}/postgres:/var/lib/postgresql` | Data you need to backup directly |
+| Named volume | `db-data:/var/lib/postgresql` | Docker-managed, better performance on macOS/Windows |
 | tmpfs | `tmpfs: [/tmp]` | Ephemeral data that should never hit disk |
+
+> **Gotcha (Postgres mount path):** the paths above are for the Postgres 18+ image, which keeps
+> data in a folder per major version under `/var/lib/postgresql`. Postgres 17 and older use
+> `/var/lib/postgresql/data`. The container path is part of the image contract — check it at
+> every major bump. See [Troubleshooting](TROUBLESHOOTING.md#postgres-exits-after-a-major-version-bump).
 
 ### 4.2 Volume mount patterns
 

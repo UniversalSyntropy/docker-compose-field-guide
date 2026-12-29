@@ -384,6 +384,21 @@ Symptom: a service that worked yesterday now dies with
 drops to a non-root user at startup. Re-add the minimal capability set and document the
 exception; see [Best practices §3.2 and §3.9](BEST-PRACTICES.md#32-capability-management).
 
+### Postgres exits after a major version bump
+
+Symptom: after a bump to `postgres:18` or newer, the database container restarts and the log
+shows a long notice about `pg_upgrade` and "major-version-specific directory names".
+
+**Cause:** from version 18 the official image stores data in `/var/lib/postgresql/<major>/docker`.
+It refuses to start when a volume is mounted at the old path, `/var/lib/postgresql/data`.
+
+**Fix (new install):** mount the parent directory instead:
+`${DATA_DIR}/postgres:/var/lib/postgresql`.
+
+**Fix (existing data):** a new image does not convert data from an older major version. Back up
+first, then use `pg_dump`/restore or `pg_upgrade`. Until then, keep the old image tag and the old
+mount path. A major database bump is never an image tag change alone.
+
 ---
 
 ## 4. Cleanup and prune strategy

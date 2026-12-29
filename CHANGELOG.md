@@ -18,6 +18,9 @@
 
 ### Changed
 
+- Template: Postgres 16.6 → 18.7. The data mount moved to `/var/lib/postgresql`, because the
+  18+ image refuses the old `/var/lib/postgresql/data` mount (found by the CI boot test on the
+  Dependabot bump). New gotcha in Best practices §4.1 and a Troubleshooting entry
 - MCP server linter now parses the YAML and checks each service on its own (roadmap item 1.1).
   Findings name the service and are split into issues and advisories. A comment no longer
   satisfies a check; an untagged image behind a registry port is flagged; `privileged` and
