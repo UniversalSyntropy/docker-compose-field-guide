@@ -110,6 +110,18 @@ services:
     container_name: database
     image: postgres:16.6                 # Pin to exact version
     <<: *default-security
+    # EXCEPTION: the entrypoint starts as root, takes ownership of the data
+    # directory, then drops to the postgres user. With every capability
+    # dropped it fails at chown and the container restarts (see
+    # BEST-PRACTICES.md §3.2).
+    # Compensation: only these five are added back, no-new-privileges stays,
+    # backend-only network.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
     volumes:
       - ${DATA_DIR}/postgres:/var/lib/postgresql/data
     secrets:
@@ -142,6 +154,13 @@ services:
     container_name: cache
     image: redis:8.12.2
     <<: *default-security
+    # EXCEPTION: the entrypoint starts as root, chowns /data, then drops to
+    # the redis user — it needs these three capabilities to do that.
+    # Compensation: everything else stays dropped, read-only root filesystem.
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
     read_only: true
     tmpfs:
       - /tmp

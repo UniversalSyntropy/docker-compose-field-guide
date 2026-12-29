@@ -106,7 +106,10 @@ for svc in json.load(sys.stdin).get("services", {}).values():
                 open(src, "w").close()
                 os.chmod(src, 0o600)
         else:
+            # World-writable stands in for correct host ownership, whatever
+            # UID the service runs as. Capability faults still show.
             os.makedirs(src, exist_ok=True)
+            os.chmod(src, 0o777)
 '
 
 echo "=== boot: up -d --wait (timeout ${timeout}s) ==="
