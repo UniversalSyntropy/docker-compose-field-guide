@@ -1,0 +1,29 @@
+name: Pin Audit
+
+# Pinned image tags rot. This scans every image the repo ships once a week
+# and fails if one has a critical CVE that a newer version fixes.
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/pin-audit.sh"
+      - ".github/workflows/pin-audit.yml"
+      - ".github/pin-audit/**"
+      - "**/docker-compose.yml"
+      - "recipes/*.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pin-audit:
+    name: Scan pinned images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Scan every pinned image for fixable critical CVEs
+        run: scripts/pin-audit.sh

@@ -128,7 +128,7 @@ services:
   # ---------------------------------------------------------------------------
   cadvisor:
     container_name: cadvisor
-    image: gcr.io/cadvisor/cadvisor:v0.55.1
+    image: ghcr.io/google/cadvisor:v0.62.0   # Moved from gcr.io after v0.55.1
     # Cannot use <<: *default-security — privileged: true overrides cap_drop
     security_opt:
       - no-new-privileges:true

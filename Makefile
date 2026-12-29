@@ -10,9 +10,10 @@
 #   make lint-mcp      — MCP server linter tests
 #   make compose-check — validate Compose files
 #   make boot-test FILE=<compose-file> — boot one stack and wait for healthy
+#   make pin-audit     — scan every pinned image for fixable critical CVEs
 #   make link-check    — check internal doc links
 
-.PHONY: lint lint-yaml lint-md lint-shell lint-lines lint-mcp compose-check boot-test link-check
+.PHONY: lint lint-yaml lint-md lint-shell lint-lines lint-mcp compose-check boot-test pin-audit link-check
 
 lint: lint-yaml lint-md lint-shell lint-lines lint-mcp compose-check
 	@echo ""
@@ -73,6 +74,10 @@ lint-mcp:
 boot-test:
 	@test -n "$(FILE)" || { echo "usage: make boot-test FILE=<compose-file>"; exit 2; }
 	@scripts/boot-test.sh "$(FILE)"
+
+# ── Pin audit (not part of `make lint` — pulls every image) ───────────
+pin-audit:
+	@scripts/pin-audit.sh
 
 # ── Link check (local — offline, internal links only) ─────────────────
 link-check:

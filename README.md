@@ -341,6 +341,7 @@ The [annotated template](docker-compose.yml) is a copy-paste starting point.
     ├── safe-reset.sh                      ← Restart stack without data loss
     ├── hard-reset.sh                      ← Full teardown + rebuild (destroys volumes)
     ├── boot-test.sh                       ← Boot a compose file, assert healthy, clean up
+    ├── pin-audit.sh                       ← Scan every pinned image for fixable critical CVEs
     ├── docker-disk-report.sh              ← Show what Docker is using on disk
     └── prune-unused.sh                    ← Remove unused resources (safe or aggressive)
 ```

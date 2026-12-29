@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Dependabot: the placeholder image `your-app` is ignored (its lookup failed every run); the
+  `/recipes` entry is removed because Dependabot does not find `recipes/<name>.yml` files —
+  recipe pins currently get the CVE scan only
 - Template, Nextcloud and Pi-hole did not start with their hardening on: Postgres, MariaDB,
   Redis, the Nextcloud app and Pi-hole start as root, chown their data and drop to a service
   user, which `cap_drop: ALL` blocks. Each service now adds back the minimal capabilities with
@@ -18,6 +21,10 @@
 
 ### Changed
 
+- Pin refresh from the first pin audit: Traefik v3.6.2 → v3.8.3, Pi-hole 2026.05.0 → 2026.12.0,
+  Nextcloud 32.0.5 → 32.0.15, MariaDB 11.8.4 → 11.8.10, Redis 7.4.9 → 7.4.12 (Nextcloud recipe).
+  cAdvisor v0.55.1 → v0.62.0 and a new registry: upstream moved from `gcr.io/cadvisor/cadvisor`
+  to `ghcr.io/google/cadvisor`, so the old pin could never show an update
 - Template: Postgres 16.6 → 18.7. The data mount moved to `/var/lib/postgresql`, because the
   18+ image refuses the old `/var/lib/postgresql/data` mount (found by the CI boot test on the
   Dependabot bump). New gotcha in Best practices §4.1 and a Troubleshooting entry
@@ -31,6 +38,10 @@
 
 ### Added
 
+- `scripts/pin-audit.sh` and a weekly Pin Audit workflow: scans every pinned image in the repo
+  with Trivy and fails on a critical CVE that a newer version fixes (roadmap item 1.4). Findings that
+  no newer tag fixes go in `.github/pin-audit/<image>.yaml` with a reason and an expiry date.
+  The audit also runs on any pull request that changes a compose file
 - `scripts/boot-test.sh`: boots a compose file with throwaway secrets and data, waits for every
   service to be healthy, then removes everything. CI now boots the template, monitoring,
   quickstart and all recipes with their hardening intact (roadmap item 1.2) — the old live test
