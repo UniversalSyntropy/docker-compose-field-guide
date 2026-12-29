@@ -169,7 +169,7 @@ services:
   # ---------------------------------------------------------------------------
   nextcloud-cache:
     container_name: nextcloud-cache
-    image: redis:7.4.12
+    image: redis:8.12.2
     <<: *default-security
     # EXCEPTION: the entrypoint starts as root, chowns /data, then drops to
     # the redis user — it needs these three capabilities to do that.
