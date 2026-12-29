@@ -61,9 +61,12 @@ services:
       # EXCEPTION: the entrypoint starts as root, copies the app into
       # /var/www/html owned by www-data, and Apache drops its workers to
       # www-data (BEST-PRACTICES.md §3.2).
-      # Compensation: only these four are added back, no-new-privileges stays.
+      # FOWNER lets the copy set file modes on files www-data owns; without
+      # it rsync ends with "failed to set permissions" and the install stops.
+      # Compensation: only these five are added back, no-new-privileges stays.
       - CHOWN
       - DAC_OVERRIDE
+      - FOWNER
       - SETGID
       - SETUID
     # EXCEPTION: Nextcloud writes to /var/www/html (app code, config,
