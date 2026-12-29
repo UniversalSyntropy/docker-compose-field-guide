@@ -108,7 +108,7 @@ services:
   # ---------------------------------------------------------------------------
   database:
     container_name: database
-    image: postgres:16.6                 # Pin to exact version
+    image: postgres:18.7                 # Pin to exact version
     <<: *default-security
     # EXCEPTION: the entrypoint starts as root, takes ownership of the data
     # directory, then drops to the postgres user. With every capability
@@ -123,7 +123,11 @@ services:
       - SETGID
       - SETUID
     volumes:
-      - ${DATA_DIR}/postgres:/var/lib/postgresql/data
+      # Gotcha: from Postgres 18 the image keeps its data in a folder per
+      # major version under /var/lib/postgresql (18/docker). Mount the parent,
+      # not .../data — the 18+ image refuses the old mount and exits.
+      # For Postgres 17 and older, mount /var/lib/postgresql/data instead.
+      - ${DATA_DIR}/postgres:/var/lib/postgresql
     secrets:
       - db_password
     environment:
