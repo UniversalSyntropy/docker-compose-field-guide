@@ -9,6 +9,7 @@ with Claude Code, VS Code, Cursor, and any MCP-compatible client.
 - Python 3.10+
 - `mcp>=1.2.0,<2` (`pip install -r mcp-server/requirements.txt`) — the `mcp.server.fastmcp`
   module used by `server.py` only exists from 1.2.0, and 2.x renamed it
+- `pyyaml>=6.0` — the linter parses the compose file (installed by the same command)
 
 ## Available tools
 
@@ -26,9 +27,28 @@ with Claude Code, VS Code, Cursor, and any MCP-compatible client.
 | `get_script` | A specific helper script |
 | `check_compose_text` | Validate compose YAML against field guide standards |
 
-The `check_compose_text` tool is a linter. Pass it a compose YAML string and
-it checks for missing resource limits, `:latest` tags, inline passwords,
-missing healthchecks, and other field guide violations.
+The `check_compose_text` tool is a linter. Pass it a full compose file and it
+checks each service on its own. Findings carry the service name and one of two levels:
+
+| Level | Meaning | Checks |
+| ----- | ------- | ------ |
+| Issue | A standard with no conditions | Image pin, `restart`, `mem_limit`, `cpus`, `pids_limit`, log rotation, `cap_drop: ALL`, `no-new-privileges`, inline secrets, `version:` key |
+| Advisory | A "where possible" standard, or a deviation that needs a documented exception | Healthcheck, `read_only`, `container_name`, `privileged`, secrets read from `.env`, `0.0.0.0` port binding |
+
+A `# EXCEPTION:` comment inside a service block (see
+[Best practices §3.9](../docs/BEST-PRACTICES.md#39-documenting-security-exceptions)) turns a missing
+`cap_drop` or `no-new-privileges` on that service into an advisory. The linter cannot read the
+reason, so check that the comment covers the control.
+
+A fragment with no `services:` mapping gets document-wide text heuristics only.
+
+The linter also runs without MCP, and exits with code 1 when it finds an issue:
+
+```bash
+python mcp-server/compose_lint.py docker-compose.yml
+```
+
+Run the tests with `cd mcp-server && python -m unittest`.
 
 ---
 
