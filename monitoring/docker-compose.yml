@@ -10,6 +10,10 @@
 #   - Docker Compose v2
 #
 # Usage:
+#   # Prometheus and Grafana run as UID 1000 — they must own their data
+#   # directories, or they restart with "permission denied"
+#   mkdir -p ${DATA_DIR:-/mnt/data}/monitoring/{prometheus,grafana}
+#   sudo chown -R 1000:1000 ${DATA_DIR:-/mnt/data}/monitoring
 #   docker compose up -d                          # Start all services
 #   curl -X POST http://localhost:9090/-/reload   # Hot-reload Prometheus config
 # =============================================================================

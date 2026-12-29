@@ -9,6 +9,9 @@ secrets/
 # Persistent data from local runs (quickstart, etc.)
 quickstart/data/
 
+# Throwaway data from scripts/boot-test.sh
+.boot-test/
+
 # Backup files
 *.bak
 *.backup
