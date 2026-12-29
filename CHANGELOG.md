@@ -21,6 +21,11 @@
 
 ### Changed
 
+- **Recipes moved to one folder each:** `recipes/<name>.yml` is now
+  `recipes/<name>/docker-compose.yml`, with secrets in `recipes/<name>/secrets/`. Run a recipe
+  from its folder (`cd recipes/pihole && docker compose up -d`). The MCP tools `list_recipes`
+  and `get_recipe` use recipe names (`pihole`); the old `pihole.yml` form still works.
+  Dependabot now watches recipe pins
 - Roadmap: recipe plan reviewed against upstream activity and GitHub stars. Target set at 24
   boot-tested recipes across eight categories, in three waves of 7. MinIO removed (archived);
   Caddy, Hermes Agent, Music Assistant, Authelia and Backrest added; a one-folder-per-recipe

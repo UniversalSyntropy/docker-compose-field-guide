@@ -58,7 +58,7 @@ lint-lines:
 # ── Compose validation ────────────────────────────────────────────────
 # boot-test.sh creates throwaway secrets, so no file is skipped and a real
 # config error fails the target
-COMPOSE_FILES := docker-compose.yml monitoring/docker-compose.yml quickstart/docker-compose.yml $(wildcard recipes/*.yml)
+COMPOSE_FILES := docker-compose.yml monitoring/docker-compose.yml quickstart/docker-compose.yml $(wildcard recipes/*/docker-compose.yml)
 
 compose-check:
 	@echo "=== Compose validation ==="
@@ -70,7 +70,7 @@ lint-mcp:
 	@cd mcp-server && python3 -m unittest
 
 # ── Boot test (not part of `make lint` — pulls images, needs disk space) ─
-# Usage: make boot-test FILE=recipes/traefik.yml
+# Usage: make boot-test FILE=recipes/traefik/docker-compose.yml
 boot-test:
 	@test -n "$(FILE)" || { echo "usage: make boot-test FILE=<compose-file>"; exit 2; }
 	@scripts/boot-test.sh "$(FILE)"

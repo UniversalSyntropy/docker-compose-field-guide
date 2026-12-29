@@ -44,7 +44,7 @@ sets it apart — your tools follow the same standards you do.
 - **[A troubleshooting guide](docs/TROUBLESHOOTING.md)** — step-by-step [debugging playbook](docs/TROUBLESHOOTING.md#2-debugging-playbook),
   [decision tree](docs/TROUBLESHOOTING.md#6-troubleshooting-decision-tree), and fixes for orphan containers, port conflicts, and data that "disappears" after a recreate.
 - **[A monitoring stack](monitoring/)** — Prometheus, Grafana, Node Exporter, and cAdvisor. A reference config you'll want to adapt to your setup (Node Exporter gives meaningful host metrics on Linux only).
-- **[Hardened recipes](recipes/)** — ready-to-deploy templates for [Pi-hole](recipes/pihole.yml), [Nextcloud](recipes/nextcloud.yml), and [Traefik](recipes/traefik.yml) with security exceptions documented inline.
+- **[Hardened recipes](recipes/)** — ready-to-deploy templates for [Pi-hole](recipes/pihole/docker-compose.yml), [Nextcloud](recipes/nextcloud/docker-compose.yml), and [Traefik](recipes/traefik/docker-compose.yml) with security exceptions documented inline.
 - **[Reverse proxy & HTTPS guide](docs/REVERSE-PROXY.md)** — how to put Traefik in front of your services with automatic Let's Encrypt certificates.
 - **[Advanced secrets management](docs/SECRETS-MANAGEMENT.md)** — graduating from plain-text secrets to SOPS, Doppler, or git-crypt.
 - **[Helper scripts](scripts/)** — safe resets, hard resets, disk reports, and pruning. So you don't have to remember the flags.
@@ -308,9 +308,9 @@ The [annotated template](docker-compose.yml) is a copy-paste starting point.
 ├── Makefile                               ← Local linting (make lint)
 ├── recipes/
 │   ├── README.md                          ← Recipe overview and usage
-│   ├── pihole.yml                         ← Pi-hole DNS ad blocker (hardened)
-│   ├── nextcloud.yml                      ← Nextcloud + MariaDB + Redis (hardened)
-│   └── traefik.yml                        ← Traefik v3 reverse proxy with HTTPS
+│   ├── pihole/docker-compose.yml          ← Pi-hole DNS ad blocker (hardened)
+│   ├── nextcloud/docker-compose.yml       ← Nextcloud + MariaDB + Redis (hardened)
+│   └── traefik/docker-compose.yml         ← Traefik v3 reverse proxy with HTTPS
 ├── docs/
 │   ├── BEST-PRACTICES.md                  ← Best practices (21 sections)
 │   ├── DOCKER-BASICS.md                   ← New to Docker? Start here

@@ -138,15 +138,15 @@ Diun, SeaweedFS.
 
 ### Layout change: one folder per recipe
 
-Decided 2026-12-29. Recipes are single files today (`recipes/<name>.yml`). Three things push
+Done 2026-12-29. Recipes were single files (`recipes/<name>.yml`). Three things pushed
 towards `recipes/<name>/docker-compose.yml`:
 
 - Dependabot only finds compose files with a standard name, so recipe pins get no update PRs
 - Several wave 1 stacks need config files beside the compose file (Caddyfile, Mosquitto config)
 - A per-recipe README and `.env.example` keep each compose file short
 
-This moves the three existing recipes and changes the MCP server's recipe listing, so it lands as
-one change before wave 1 starts.
+The three existing recipes moved in one change, with the MCP server's recipe listing, before
+wave 1 started.
 
 ## Sequencing
 

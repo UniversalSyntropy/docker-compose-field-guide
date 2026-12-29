@@ -28,7 +28,7 @@ mkdir -p "$cache_dir"
 
 cd "$repo_root"
 # Every image in a compose file; the template's placeholder is not a real image
-images="$(grep -hE '^[[:space:]]*image:' docker-compose.yml ./*/docker-compose.yml recipes/*.yml \
+images="$(grep -hE '^[[:space:]]*image:' docker-compose.yml ./*/docker-compose.yml recipes/*/docker-compose.yml \
   | sed -E 's/^[[:space:]]*image:[[:space:]]*//; s/[[:space:]]*#.*$//; s/^["'"'"']//; s/["'"'"']$//' \
   | grep -v '^your-app:' | sort -u)"
 

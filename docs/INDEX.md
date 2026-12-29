@@ -213,9 +213,9 @@ A topical index covering every concept across all documents in this repo. Use th
 ## Recipes (Hardened Application Templates)
 
 - Recipe overview — [recipes/README.md](../recipes/README.md)
-- Pi-hole (DNS ad blocker) — [recipes/pihole.yml](../recipes/pihole.yml)
-- Nextcloud (self-hosted cloud) — [recipes/nextcloud.yml](../recipes/nextcloud.yml)
-- Traefik (reverse proxy with HTTPS) — [recipes/traefik.yml](../recipes/traefik.yml)
+- Pi-hole (DNS ad blocker) — [recipes/pihole/docker-compose.yml](../recipes/pihole/docker-compose.yml)
+- Nextcloud (self-hosted cloud) — [recipes/nextcloud/docker-compose.yml](../recipes/nextcloud/docker-compose.yml)
+- Traefik (reverse proxy with HTTPS) — [recipes/traefik/docker-compose.yml](../recipes/traefik/docker-compose.yml)
 
 ## Quickstart Stack & MCP Server
 
@@ -232,7 +232,7 @@ A topical index covering every concept across all documents in this repo. Use th
 - Quick start with Traefik — [REVERSE-PROXY.md: Quick Start](REVERSE-PROXY.md#quick-start-with-traefik)
 - Certificate methods (HTTP, DNS, local CA) — [REVERSE-PROXY.md: Certificate Methods](REVERSE-PROXY.md#certificate-methods)
 - Multi-stack networking — [REVERSE-PROXY.md: Connecting Multi-Stack Services](REVERSE-PROXY.md#connecting-multi-stack-services)
-- Hardened Traefik recipe — [recipes/traefik.yml](../recipes/traefik.yml)
+- Hardened Traefik recipe — [recipes/traefik/docker-compose.yml](../recipes/traefik/docker-compose.yml)
 
 ## Advanced Secrets Management
 

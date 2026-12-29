@@ -61,34 +61,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Create required files for validation
+      # boot-test.sh creates throwaway secrets for each file, so this list
+      # needs no edit when a recipe is added
+      - name: Validate every compose file
         run: |
-          mkdir -p secrets
-          echo -n "placeholder" > secrets/db_password.txt
-          echo -n "placeholder" > secrets/grafana_admin_password.txt
-          echo -n "placeholder" > secrets/pihole_password.txt
-          echo -n "placeholder" > secrets/nextcloud_db_root_password.txt
-          echo -n "placeholder" > secrets/nextcloud_db_password.txt
-          echo -n "placeholder" > secrets/nextcloud_admin_password.txt
-          cp .env.example .env
-
-      - name: Validate main compose file
-        run: docker compose config --quiet
-
-      - name: Validate monitoring compose file
-        run: docker compose -f monitoring/docker-compose.yml config --quiet
-
-      - name: Validate recipe compose files
-        run: |
-          for f in recipes/*.yml; do
-            echo "Validating $f..."
-            docker compose -f "$f" config --quiet
+          for f in docker-compose.yml ./*/docker-compose.yml recipes/*/docker-compose.yml; do
+            scripts/boot-test.sh --config-only "$f"
           done
-
-      - name: Validate quickstart compose file
-        run: |
-          cp quickstart/.env.example quickstart/.env
-          docker compose -f quickstart/docker-compose.yml config --quiet
 
   line-length:
     name: Giant-Line Regression
@@ -126,12 +105,12 @@ jobs:
           - name: quickstart
             file: quickstart/docker-compose.yml
           - name: traefik
-            file: recipes/traefik.yml
+            file: recipes/traefik/docker-compose.yml
             override: .github/boot-test/traefik.override.yml
           - name: nextcloud
-            file: recipes/nextcloud.yml
+            file: recipes/nextcloud/docker-compose.yml
           - name: pihole
-            file: recipes/pihole.yml
+            file: recipes/pihole/docker-compose.yml
             override: .github/boot-test/pihole.override.yml
     steps:
       - uses: actions/checkout@v7
