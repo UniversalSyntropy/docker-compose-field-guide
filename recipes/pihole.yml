@@ -54,6 +54,14 @@ services:
       # you can remove this capability.
       # Compensation: restricted to the dns network only.
       - NET_RAW
+      # EXCEPTION: the entrypoint starts as root and sets ownership of its
+      # files in /etc/pihole before it starts FTL (BEST-PRACTICES.md §3.2).
+      # Compensation: only these are added back, no-new-privileges stays.
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
     # Pi-hole writes to /etc/pihole and /etc/dnsmasq.d at runtime,
     # so read_only: true is not practical here without extensive tmpfs.
     # Compensation: volumes are scoped, no-new-privileges is set.
@@ -68,6 +76,11 @@ services:
       - "8053:80/tcp"                    # Web UI on non-standard port
     environment:
       - TZ=${TZ:-UTC}
+      # EXCEPTION: FTL runs as root. As the pihole user it gets port 53 from
+      # file capabilities, and no-new-privileges blocks those — the
+      # container then exits with "Cannot run as non-root".
+      # Compensation: root here holds only the capabilities listed above.
+      - DNSMASQ_USER=root
       # Pi-hole v6 expects the secret NAME here — the entrypoint reads
       # /run/secrets/<value> itself. A full path silently falls back to
       # a random password.

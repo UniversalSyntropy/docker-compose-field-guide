@@ -73,8 +73,11 @@ services:
       - "${HOMEPAGE_PORT:-3000}:3000"
     environment:
       - TZ=${TZ:-UTC}
-      - PUID=${PUID:-1000}
-      - PGID=${PGID:-1000}
+      # EXCEPTION: runs as the image's default user (root). Setting PUID/PGID
+      # makes the entrypoint chown the app directory, which fails under
+      # read_only + cap_drop: ALL and leaves the container restarting.
+      # Compensation: all capabilities dropped, no-new-privileges, read-only
+      # root filesystem.
       - HOMEPAGE_ALLOWED_HOSTS=*         # Accept any hostname — safe for LAN-only
     mem_limit: 256m
     cpus: 1.0
@@ -82,7 +85,9 @@ services:
     restart: unless-stopped
     logging: *default-logging
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000"]
+      # Gotcha: use 127.0.0.1, not localhost — in Alpine images localhost
+      # can resolve to ::1 first, and the app listens on IPv4 only
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:3000/api/healthcheck"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -113,7 +118,7 @@ services:
   # ---------------------------------------------------------------------------
   uptime-kuma:
     container_name: uptime-kuma
-    image: louislam/uptime-kuma:2.1.1
+    image: louislam/uptime-kuma:2.5.13
     <<: *default-security
     # read_only not practical — Uptime Kuma writes SQLite to /app/data.
     # Compensation: no-new-privileges set, capabilities dropped.

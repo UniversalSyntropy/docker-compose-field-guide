@@ -13,6 +13,8 @@ from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
 
+from compose_lint import format_report, lint_compose
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 mcp = FastMCP("docker-compose-field-guide")
@@ -222,83 +224,18 @@ def get_script(filename: str) -> str:
 
 @mcp.tool()
 def check_compose_text(text: str) -> str:
-    """Check a docker-compose.yml snippet against field guide standards.
+    """Check docker-compose.yml text against field guide standards.
 
     Args:
-        text: The compose YAML text to check (full file or snippet).
+        text: The compose YAML text to check. Pass the full file for
+              per-service checks; a fragment gets document-wide heuristics.
 
-    Returns a list of issues found, or confirmation that the text follows
-    the standards. Does not write to disk or run Docker commands.
+    Returns issues (unconditional standards) and advisories ("where
+    possible" standards and deviations that need a documented exception),
+    each prefixed with the service name. Does not write to disk or run
+    Docker commands.
     """
-    issues = []
-
-    # Check for deprecated version key
-    if re.search(r"^version:", text, re.MULTILINE):
-        issues.append("Remove the 'version:' key — it is deprecated in Compose v2")
-
-    # Check for :latest tags — explicit, or implicit via an untagged image
-    if re.search(r"image:\s*\S+:latest\b", text):
-        issues.append("Pin images to exact version tags — never use :latest")
-    elif re.search(r"^\s*image:\s*[\w./-]+\s*$", text, re.MULTILINE):
-        issues.append(
-            "Pin images to exact version tags — an untagged image defaults to :latest"
-        )
-
-    # Check for missing restart policy
-    if "services:" in text and "restart:" not in text:
-        issues.append("Set 'restart: unless-stopped' on every service")
-
-    # Check for missing resource limits
-    if "services:" in text:
-        if "mem_limit" not in text and "memory" not in text:
-            issues.append("Set mem_limit on every service to prevent OOM kills")
-        if "cpus" not in text:
-            issues.append("Set cpus on every service to prevent CPU starvation")
-        if "pids_limit" not in text:
-            issues.append("Set pids_limit on every service to prevent fork bombs")
-
-    # Check for missing healthcheck
-    if "services:" in text and "healthcheck:" not in text:
-        issues.append("Add healthchecks on services with HTTP or CLI endpoints")
-
-    # Check for missing log rotation
-    if "services:" in text and "logging:" not in text and "x-logging:" not in text:
-        issues.append("Configure log rotation (max-size: 10m, max-file: 3)")
-
-    # Check for missing security hardening
-    if "services:" in text:
-        if "cap_drop" not in text:
-            issues.append("Add 'cap_drop: [ALL]' and re-add only needed capabilities")
-        if "no-new-privileges" not in text:
-            issues.append("Add 'security_opt: [no-new-privileges:true]'")
-
-    # Check for inline passwords
-    # Patterns stay on a single line: \s crosses newlines, which made a
-    # compliant secrets block (db_password:\n  file: ...) flag as inline
-    password_patterns = [
-        r"PASSWORD=(?!.*_FILE)[^\$\{\n]\w+",
-        r"password:[ \t]*['\"]?\w{4,}",
-    ]
-    for pattern in password_patterns:
-        if re.search(pattern, text, re.IGNORECASE):
-            issues.append(
-                "Avoid inline passwords — use Docker secrets with the _FILE suffix"
-            )
-            break
-
-    # Check for 0.0.0.0 port binding
-    if re.search(r'["\']?0\.0\.0\.0:', text):
-        issues.append(
-            "Avoid binding to 0.0.0.0 — use 127.0.0.1 or omit the host for LAN access"
-        )
-
-    if issues:
-        return "Issues found:\n" + "\n".join(f"- {i}" for i in issues)
-    return (
-        "No issues found by the rule checks. Note: checks are document-wide "
-        "heuristics — one compliant service can satisfy a check for the whole "
-        "file, so verify each service individually."
-    )
+    return format_report(*lint_compose(text))
 
 
 def main():

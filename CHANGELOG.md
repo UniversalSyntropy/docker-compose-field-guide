@@ -4,11 +4,38 @@
 
 ### Fixed
 
+- Template, Nextcloud and Pi-hole did not start with their hardening on: Postgres, MariaDB,
+  Redis, the Nextcloud app and Pi-hole start as root, chown their data and drop to a service
+  user, which `cap_drop: ALL` blocks. Each service now adds back the minimal capabilities with
+  an inline exception note (Best practices §3.2). Redis 8 also needs `SETPCAP`; Pi-hole FTL
+  runs as root because `no-new-privileges` blocks its file capabilities
+- Quickstart: Homepage health check used `localhost`, which did not reach the IPv4 listener
+- Monitoring: the header now states that Prometheus and Grafana must own their data directories
+- Quickstart: Homepage restarted in a loop — `PUID`/`PGID` made the entrypoint `chown` the app
+  directory, which fails under `read_only` + `cap_drop: ALL`. Found by the first boot test
 - MCP server: `mcp` dependency limited to `<2` — the 2.x SDK renamed `mcp.server.fastmcp`, so a
   fresh install failed on import and the CI smoke test failed
 
+### Changed
+
+- MCP server linter now parses the YAML and checks each service on its own (roadmap item 1.1).
+  Findings name the service and are split into issues and advisories. A comment no longer
+  satisfies a check; an untagged image behind a registry port is flagged; `privileged` and
+  `# EXCEPTION:` comments are handled; three more standards are checked (`container_name`,
+  `read_only`, secrets read from `.env`). Adds `pyyaml` as a dependency
+- The `0.0.0.0` port finding is now an advisory with corrected text — a port with no host IP
+  also publishes on every interface
+
 ### Added
 
+- `scripts/boot-test.sh`: boots a compose file with throwaway secrets and data, waits for every
+  service to be healthy, then removes everything. CI now boots the template, monitoring,
+  quickstart and all recipes with their hardening intact (roadmap item 1.2) — the old live test
+  removed `cap_drop`, `no-new-privileges` and `read_only` before the boot
+- `make boot-test FILE=<compose-file>` and `make lint-mcp`; `make compose-check` no longer
+  hides config errors behind a SKIP message
+- `mcp-server/compose_lint.py` runs as a CLI without MCP (`python mcp-server/compose_lint.py <file>`)
+- Linter tests (`mcp-server/test_compose_lint.py`), run in CI
 - v1.2 roadmap (`docs/ROADMAP.md`): verification depth (per-service linter, CI boot tests,
   `validate_compose` tool, pin-currency checks), a hardened blocks catalogue, and a
   three-wave recipe expansion across ~26 popular self-hosted stacks — each built with the
