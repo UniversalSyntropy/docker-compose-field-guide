@@ -24,7 +24,7 @@
 - Roadmap: recipe plan reviewed against upstream activity and GitHub stars. Target set at 24
   boot-tested recipes across eight categories, in three waves of 7. MinIO removed (archived);
   Caddy, Hermes Agent, Music Assistant, Authelia and Backrest added; a one-folder-per-recipe
-  layout proposed
+  layout decided
 - Pin refresh from the first pin audit: Traefik v3.6.2 → v3.8.3, Pi-hole 2026.05.0 → 2026.12.0,
   Nextcloud 32.0.5 → 32.0.15, MariaDB 11.8.4 → 11.8.10, Redis 7.4.9 → 7.4.12 (Nextcloud recipe).
   cAdvisor v0.55.1 → v0.62.0 and a new registry: upstream moved from `gcr.io/cadvisor/cadvisor`

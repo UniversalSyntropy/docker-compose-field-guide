@@ -136,10 +136,10 @@ Manager, Pangolin, Headscale, Authentik, Pocket ID, Frigate, Dify, Karakeep, Act
 BookStack, FreshRSS, Mealie, Linkding, Audiobookshelf, Dozzle, Portainer, Dockge, Grafana Loki,
 Diun, SeaweedFS.
 
-### Proposed layout change: one folder per recipe
+### Layout change: one folder per recipe
 
-Recipes are single files today (`recipes/<name>.yml`). Three things push towards
-`recipes/<name>/docker-compose.yml`:
+Decided 2026-12-29. Recipes are single files today (`recipes/<name>.yml`). Three things push
+towards `recipes/<name>/docker-compose.yml`:
 
 - Dependabot only finds compose files with a standard name, so recipe pins get no update PRs
 - Several wave 1 stacks need config files beside the compose file (Caddyfile, Mosquitto config)
