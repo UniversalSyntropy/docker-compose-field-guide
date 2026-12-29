@@ -73,8 +73,11 @@ services:
       - "${HOMEPAGE_PORT:-3000}:3000"
     environment:
       - TZ=${TZ:-UTC}
-      - PUID=${PUID:-1000}
-      - PGID=${PGID:-1000}
+      # EXCEPTION: runs as the image's default user (root). Setting PUID/PGID
+      # makes the entrypoint chown the app directory, which fails under
+      # read_only + cap_drop: ALL and leaves the container restarting.
+      # Compensation: all capabilities dropped, no-new-privileges, read-only
+      # root filesystem.
       - HOMEPAGE_ALLOWED_HOSTS=*         # Accept any hostname — safe for LAN-only
     mem_limit: 256m
     cpus: 1.0

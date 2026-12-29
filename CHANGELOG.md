@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Quickstart: Homepage restarted in a loop — `PUID`/`PGID` made the entrypoint `chown` the app
+  directory, which fails under `read_only` + `cap_drop: ALL`. Found by the first boot test
 - MCP server: `mcp` dependency limited to `<2` — the 2.x SDK renamed `mcp.server.fastmcp`, so a
   fresh install failed on import and the CI smoke test failed
 
@@ -19,6 +21,12 @@
 
 ### Added
 
+- `scripts/boot-test.sh`: boots a compose file with throwaway secrets and data, waits for every
+  service to be healthy, then removes everything. CI now boots the template, monitoring,
+  quickstart and all recipes with their hardening intact (roadmap item 1.2) — the old live test
+  removed `cap_drop`, `no-new-privileges` and `read_only` before the boot
+- `make boot-test FILE=<compose-file>` and `make lint-mcp`; `make compose-check` no longer
+  hides config errors behind a SKIP message
 - `mcp-server/compose_lint.py` runs as a CLI without MCP (`python mcp-server/compose_lint.py <file>`)
 - Linter tests (`mcp-server/test_compose_lint.py`), run in CI
 - v1.2 roadmap (`docs/ROADMAP.md`): verification depth (per-service linter, CI boot tests,

@@ -7,12 +7,14 @@
 #   make lint-md       — Markdown lint only
 #   make lint-shell    — ShellCheck only
 #   make lint-lines    — giant-line regression check
+#   make lint-mcp      — MCP server linter tests
 #   make compose-check — validate Compose files
+#   make boot-test FILE=<compose-file> — boot one stack and wait for healthy
 #   make link-check    — check internal doc links
 
-.PHONY: lint lint-yaml lint-md lint-shell lint-lines compose-check link-check
+.PHONY: lint lint-yaml lint-md lint-shell lint-lines lint-mcp compose-check boot-test link-check
 
-lint: lint-yaml lint-md lint-shell lint-lines compose-check
+lint: lint-yaml lint-md lint-shell lint-lines lint-mcp compose-check
 	@echo ""
 	@echo "All checks passed."
 
@@ -53,19 +55,24 @@ lint-lines:
 	exit "$$status"
 
 # ── Compose validation ────────────────────────────────────────────────
+# boot-test.sh creates throwaway secrets, so no file is skipped and a real
+# config error fails the target
+COMPOSE_FILES := docker-compose.yml monitoring/docker-compose.yml quickstart/docker-compose.yml $(wildcard recipes/*.yml)
+
 compose-check:
 	@echo "=== Compose validation ==="
-	@docker compose config --quiet 2>/dev/null \
-		|| echo "SKIP: docker-compose.yml requires .env + secrets (see README Quick Start)"
-	@docker compose -f monitoring/docker-compose.yml config --quiet
-	@for f in recipes/*.yml; do \
-		echo "Validating $$f..."; \
-		docker compose -f "$$f" config --quiet 2>/dev/null \
-			|| echo "SKIP: $$f requires secrets (see recipe header)"; \
-	done
-	@echo "Validating quickstart/docker-compose.yml..."
-	@test -f quickstart/.env && docker compose -f quickstart/docker-compose.yml config --quiet 2>/dev/null \
-		|| echo "SKIP: quickstart requires .env (cp quickstart/.env.example quickstart/.env)"
+	@for f in $(COMPOSE_FILES); do scripts/boot-test.sh --config-only "$$f" || exit 1; done
+
+# ── MCP server linter tests ───────────────────────────────────────────
+lint-mcp:
+	@echo "=== Linter tests ==="
+	@cd mcp-server && python3 -m unittest
+
+# ── Boot test (not part of `make lint` — pulls images, needs disk space) ─
+# Usage: make boot-test FILE=recipes/traefik.yml
+boot-test:
+	@test -n "$(FILE)" || { echo "usage: make boot-test FILE=<compose-file>"; exit 2; }
+	@scripts/boot-test.sh "$(FILE)"
 
 # ── Link check (local — offline, internal links only) ─────────────────
 link-check:

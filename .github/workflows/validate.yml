@@ -112,62 +112,43 @@ jobs:
           fi
           exit "$status"
 
-  stack-test:
-    name: Live Stack Test
+  boot-test:
+    name: Boot Test (${{ matrix.name }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: template
+            file: docker-compose.yml
+          - name: monitoring
+            file: monitoring/docker-compose.yml
+          - name: quickstart
+            file: quickstart/docker-compose.yml
+          - name: traefik
+            file: recipes/traefik.yml
+          - name: nextcloud
+            file: recipes/nextcloud.yml
+          - name: pihole
+            file: recipes/pihole.yml
+            override: .github/boot-test/pihole.override.yml
     steps:
       - uses: actions/checkout@v7
 
-      - name: Create required files
+      # The template's app service is a placeholder image. Swap in a real
+      # image that runs under the template's hardening unchanged (non-root,
+      # port 8080, read-only root filesystem). Nothing else is edited.
+      - name: Give the template a real app image
+        if: matrix.name == 'template'
         run: |
-          mkdir -p secrets
-          echo -n "placeholder" > secrets/db_password.txt
-          cp .env.example .env
-          sed -i 's|DATA_DIR=/mnt/data|DATA_DIR=/tmp/docker-data|' .env
-          mkdir -p /tmp/docker-data/postgres /tmp/docker-data/redis
+          sed -i 's|image: your-app:1.0.0|image: nginxinc/nginx-unprivileged:1.27-alpine|' docker-compose.yml
+          sed -i 's|http://localhost:8080/health"|http://localhost:8080/"|' docker-compose.yml
+          grep -n 'nginx-unprivileged\|localhost:8080/"' docker-compose.yml
 
-      - name: Adapt template for CI
-        run: |
-          sed -i 's|image: your-app:1.0.0|image: nginx:1.27-alpine|' docker-compose.yml
-          sed -i '/<<: \*default-security/d' docker-compose.yml
-          sed -i '/no-new-privileges/d' docker-compose.yml
-          sed -i '/cap_drop:/,/- ALL/d' docker-compose.yml
-          sed -i '/read_only: true/d' docker-compose.yml
-          # Disable app healthcheck — placeholder service is not testable
-          sed -i '/test: \["CMD", "curl"/c\      test: ["CMD-SHELL", "true"]' docker-compose.yml
-          docker compose config --quiet
-
-      - name: Start the stack and wait for healthy
-        run: docker compose up -d --wait --wait-timeout 120
-
-      - name: Verify containers are running
-        run: |
-          echo "=== Container status ==="
-          docker compose ps
-          echo ""
-          # Check that no container exited or restarted
-          unhealthy=$(docker compose ps --format json | \
-            python3 -c "
-          import sys, json
-          bad = []
-          for line in sys.stdin:
-              line = line.strip()
-              if not line:
-                  continue
-              c = json.loads(line)
-              state = c.get('State', '')
-              if state not in ('running',):
-                  bad.append(f\"{c.get('Name','?')}: {state}\")
-          if bad:
-              for b in bad:
-                  print(f'FAIL: {b}')
-              sys.exit(1)
-          print('PASS: All containers are running.')
-          ")
-
-      - name: Tear down the stack
-        if: always()
-        run: docker compose down
+      - name: Boot the stack and wait for healthy
+        env:
+          BOOT_TEST_OVERRIDE: ${{ matrix.override }}
+        run: scripts/boot-test.sh "${{ matrix.file }}"
 
   link-check:
     name: Link Check
