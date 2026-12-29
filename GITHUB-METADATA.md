@@ -103,7 +103,7 @@ First public release of the Docker Compose Field Guide.
 - **Troubleshooting playbook** — step-by-step debugging workflow with decision tree
 - **Hardened recipes** — Pi-hole, Nextcloud (+MariaDB +Redis), Traefik v3 with HTTPS
 - **Quickstart stack** — Homepage dashboard + Uptime Kuma monitoring (working demo)
-- **MCP server** — 11 tools for AI coding agents (Claude Code, VS Code, Cursor)
+- **MCP server** — 14 tools for AI coding agents (Claude Code, VS Code, Cursor)
 - **Monitoring stack** — Prometheus + Grafana + Node Exporter + cAdvisor
 - **Helper scripts** — safe reset, hard reset, disk report, prune
 - **Reverse proxy guide** — Traefik architecture, certificate methods, multi-stack networking

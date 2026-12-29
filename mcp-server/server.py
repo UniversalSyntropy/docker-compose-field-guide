@@ -13,6 +13,7 @@ from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
 
+import guide_index
 from compose_lint import format_report, lint_compose
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -25,14 +26,14 @@ mcp = FastMCP("docker-compose-field-guide")
 
 @mcp.tool()
 def get_compose_standards() -> str:
-    """Load the Docker Compose coding standards from CLAUDE.md.
+    """Load the Docker Compose coding standards from AGENTS.md.
 
     Returns the compose rules that every docker-compose.yml must follow:
     image pinning, resource limits, security defaults, healthchecks,
     log rotation, network isolation, and the validation workflow.
     Call this before writing or reviewing any compose file.
     """
-    path = REPO_ROOT / "CLAUDE.md"
+    path = REPO_ROOT / "AGENTS.md"
     if path.exists():
         return path.read_text(encoding="utf-8")
     return f"[file not found: {path}]"
@@ -41,6 +42,10 @@ def get_compose_standards() -> str:
 @mcp.tool()
 def get_best_practices() -> str:
     """Load the full best practices guide (BEST-PRACTICES.md).
+
+    Large: about 17,000 tokens. To answer one question, prefer
+    list_sections("best-practices") then get_section() — one section is a
+    few hundred tokens.
 
     Covers 21 sections: image pinning, resource limits, security hardening,
     healthchecks, secrets management, network isolation, logging, YAML
@@ -127,6 +132,59 @@ def get_guide(filename: str) -> str:
         return f"[could not read {filename}: {exc.__class__.__name__}]"
 
 
+# --- Section-level access (low token cost) ---
+
+
+@mcp.tool()
+def list_sections(guide: str, depth: int = 3) -> str:
+    """List the headings of one guide, each with an approximate token size.
+
+    Args:
+        guide: Guide name, e.g. 'best-practices' or 'troubleshooting'
+               (list_guides() shows all; the .md suffix is optional).
+        depth: Heading depth to list, 2 to 4. Default 3.
+
+    Call this first, then get_section() for the part you need, in place
+    of loading a whole guide.
+    """
+    try:
+        return guide_index.toc(guide, max(2, min(4, depth)))
+    except guide_index.GuideError as error:
+        return f"[{error}]"
+
+
+@mcp.tool()
+def get_section(guide: str, heading: str) -> str:
+    """Load one section of a guide.
+
+    Args:
+        guide: Guide name, e.g. 'best-practices'.
+        heading: A section number ('3.2') or part of a heading
+                 ('capability management'). A chapter number ('3')
+                 returns the chapter with its subsections.
+    """
+    try:
+        return guide_index.section(guide, heading)
+    except guide_index.GuideError as error:
+        return f"[{error}]"
+
+
+@mcp.tool()
+def search_guide(term: str) -> str:
+    """Find which sections mention a term, across every guide.
+
+    Args:
+        term: A word or phrase, e.g. 'no-new-privileges' or 'shm_size'.
+
+    Returns guide name, heading and the first matching line for each
+    section, most hits first. Follow with get_section().
+    """
+    try:
+        return guide_index.search(term)
+    except guide_index.GuideError as error:
+        return f"[{error}]"
+
+
 # --- Recipes ---
 
 
@@ -139,13 +197,8 @@ def list_recipes() -> str:
     compose stack for a popular homelab application. Use get_recipe()
     to retrieve one.
     """
-    recipes_dir = REPO_ROOT / "recipes"
-    if not recipes_dir.is_dir():
-        return "[recipes/ directory not found]"
-    names = sorted(f.parent.name for f in recipes_dir.glob("*/docker-compose.yml"))
-    if not names:
-        return "[no recipes found]"
-    return "\n".join(names)
+    names = guide_index.recipe_names()
+    return "\n".join(names) if names else "[no recipes found]"
 
 
 @mcp.tool()
@@ -157,17 +210,10 @@ def get_recipe(filename: str) -> str:
                   form with a .yml suffix ('pihole.yml') still works.
                   Use list_recipes() to see available recipes.
     """
-    recipes_dir = REPO_ROOT / "recipes"
-    name = filename[:-4] if filename.endswith(".yml") else filename
-    path = (recipes_dir / name / "docker-compose.yml").resolve()
-    # The recipe folder must sit directly in recipes/ — same message as a
-    # missing recipe, so callers can't probe paths outside the repo
-    if not name or path.parent.parent != recipes_dir:
-        return f"[recipe not found: {filename}]"
-    if not path.is_file():
-        return f"[recipe not found: {filename}]"
     try:
-        return path.read_text(encoding="utf-8")
+        return guide_index.read_recipe(filename)
+    except guide_index.GuideError:
+        return f"[recipe not found: {filename}]"
     except (OSError, UnicodeDecodeError) as exc:
         return f"[could not read {filename}: {exc.__class__.__name__}]"
 

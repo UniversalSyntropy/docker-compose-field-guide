@@ -21,6 +21,8 @@
 
 ### Changed
 
+- `AGENTS.md` is now the one home of the agent rules. `CLAUDE.md` imports it, and the MCP tool
+  `get_compose_standards` reads it. Added the verify commands and the exception rule
 - **Recipes moved to one folder each:** `recipes/<name>.yml` is now
   `recipes/<name>/docker-compose.yml`, with secrets in `recipes/<name>/secrets/`. Run a recipe
   from its folder (`cd recipes/pihole && docker compose up -d`). The MCP tools `list_recipes`
@@ -47,6 +49,12 @@
 
 ### Added
 
+- **Skills and a command line tool** — a second, lower-token route beside the MCP server.
+  `mcp-server/fieldguide.py` reads the guide by section (`toc`, `section`, `search`), lists
+  recipes and runs the linter. Three skills in `.claude/skills/` (`compose-field-guide`,
+  `compose-new`, `compose-review`) tell an agent when and how to use it. One rule from the guide
+  costs about 700 tokens this way, against 17,100 for the whole file
+- MCP server: `list_sections`, `get_section` and `search_guide` tools (14 tools in total)
 - `scripts/pin-audit.sh` and a weekly Pin Audit workflow: scans every pinned image in the repo
   with Trivy and fails on a critical CVE that a newer version fixes (roadmap item 1.4). Findings that
   no newer tag fixes go in `.github/pin-audit/<image>.yaml` with a reason and an expiry date.

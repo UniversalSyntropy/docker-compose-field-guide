@@ -51,7 +51,8 @@ sets it apart — your tools follow the same standards you do.
 - **[Glossary](docs/GLOSSARY.md) and [index](docs/INDEX.md)** — look up any term, or find where a topic is discussed across the docs.
 - **[Roadmap](docs/ROADMAP.md)** — where v1.2 is headed: per-service validation, CI boot tests, a blocks catalogue, and a much larger recipe set.
 - **[A quickstart stack](quickstart/)** — Homepage dashboard + Uptime Kuma, a working two-service demo of every pattern the guide recommends. Deploy it first if you learn by example.
-- **[An MCP server](mcp-server/)** — 11 tools that let AI agents load the standards, fetch recipes, and lint compose YAML on demand. See [AGENT-SETUP.md](docs/AGENT-SETUP.md) for registration.
+- **[An MCP server](mcp-server/)** — 14 tools that let AI agents read the guide by section, fetch recipes, and lint compose YAML on demand. See [AGENT-SETUP.md](docs/AGENT-SETUP.md) for registration.
+- **[Agent skills and a command line tool](.claude/skills/)** — three skills and `mcp-server/fieldguide.py` do the same jobs with no MCP setup, at a far lower token cost: one section of the guide, not the whole file.
 - **[AI agent instructions](docs/AGENT-SETUP.md)** — for Claude Code, Copilot, Codex, and Cursor, so your coding tools follow the same standards you do.
 
 **Worth a look:**
@@ -325,6 +326,8 @@ The [annotated template](docker-compose.yml) is a copy-paste starting point.
 ├── mcp-server/
 │   ├── README.md                         ← MCP server setup and registration
 │   ├── server.py                         ← MCP server — exposes tools for AI agents
+│   ├── fieldguide.py                     ← CLI: read the guide by section, lint, list recipes
+│   ├── guide_index.py                    ← Section index shared by the CLI and the MCP server
 │   ├── compose_lint.py                   ← Per-service linter (MCP tool and CLI)
 │   ├── test_compose_lint.py              ← Linter tests
 │   └── requirements.txt                  ← Python dependencies (mcp>=1.2.0,<2, pyyaml)
