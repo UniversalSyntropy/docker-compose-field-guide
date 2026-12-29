@@ -120,7 +120,7 @@ services:
   # ---------------------------------------------------------------------------
   nextcloud-db:
     container_name: nextcloud-db
-    image: mariadb:11.8.10
+    image: mariadb:13.1.2
     <<: *default-security
     # EXCEPTION: MariaDB needs SYS_NICE for thread priority management.
     # Without it, the container logs warnings on every startup.
