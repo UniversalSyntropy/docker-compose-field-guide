@@ -47,7 +47,7 @@ services:
     # Nextcloud majors get roughly a year of support, and existing installs
     # must upgrade one major at a time — don't jump an existing 30.x install
     # straight to this tag.
-    image: nextcloud:32.0.15-apache
+    image: nextcloud:35.0.4-apache
     # --- Security ---
     # Cannot use <<: *default-security because Apache binds to port 80.
     security_opt:
