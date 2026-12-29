@@ -34,6 +34,18 @@ updates:
       - "dependencies"
       - "docker"
 
+  # Docker images in the quickstart stack
+  - package-ecosystem: "docker-compose"
+    directory: "/quickstart"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    commit-message:
+      prefix: "docker"
+    labels:
+      - "dependencies"
+      - "docker"
+
   # Docker images in recipes
   - package-ecosystem: "docker-compose"
     directory: "/recipes"
