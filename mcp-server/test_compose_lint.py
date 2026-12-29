@@ -180,7 +180,7 @@ class RepoFiles(unittest.TestCase):
     def test_repo_compose_files_have_no_issues(self):
         files = [os.path.join(REPO, "docker-compose.yml")]
         files += glob.glob(os.path.join(REPO, "*", "docker-compose.yml"))
-        files += glob.glob(os.path.join(REPO, "recipes", "*.yml"))
+        files += glob.glob(os.path.join(REPO, "recipes", "*", "docker-compose.yml"))
         self.assertGreaterEqual(len(files), 6)
         for path in files:
             with open(path, encoding="utf-8") as handle:

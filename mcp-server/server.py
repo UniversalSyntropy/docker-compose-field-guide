@@ -134,17 +134,18 @@ def get_guide(filename: str) -> str:
 def list_recipes() -> str:
     """List available hardened Docker Compose recipes.
 
-    Returns the filenames of all .yml recipe files in the recipes/
-    directory. Each recipe is a production-ready compose stack for a
-    popular homelab application. Use get_recipe() to retrieve one.
+    Returns the name of every recipe: each is a folder in recipes/ that
+    holds a docker-compose.yml. Each recipe is a hardened, boot-tested
+    compose stack for a popular homelab application. Use get_recipe()
+    to retrieve one.
     """
     recipes_dir = REPO_ROOT / "recipes"
     if not recipes_dir.is_dir():
         return "[recipes/ directory not found]"
-    files = sorted(f.name for f in recipes_dir.glob("*.yml"))
-    if not files:
-        return "[no recipe files found]"
-    return "\n".join(files)
+    names = sorted(f.parent.name for f in recipes_dir.glob("*/docker-compose.yml"))
+    if not names:
+        return "[no recipes found]"
+    return "\n".join(names)
 
 
 @mcp.tool()
@@ -152,12 +153,16 @@ def get_recipe(filename: str) -> str:
     """Load a specific hardened Docker Compose recipe.
 
     Args:
-        filename: The recipe filename (e.g. 'pihole.yml', 'nextcloud.yml').
-                  Use list_recipes() to see available files.
+        filename: The recipe name (e.g. 'pihole', 'nextcloud'). The old
+                  form with a .yml suffix ('pihole.yml') still works.
+                  Use list_recipes() to see available recipes.
     """
     recipes_dir = REPO_ROOT / "recipes"
-    path = (recipes_dir / filename).resolve()
-    if path == recipes_dir or not path.is_relative_to(recipes_dir):
+    name = filename[:-4] if filename.endswith(".yml") else filename
+    path = (recipes_dir / name / "docker-compose.yml").resolve()
+    # The recipe folder must sit directly in recipes/ — same message as a
+    # missing recipe, so callers can't probe paths outside the repo
+    if not name or path.parent.parent != recipes_dir:
         return f"[recipe not found: {filename}]"
     if not path.is_file():
         return f"[recipe not found: {filename}]"

@@ -11,9 +11,10 @@
 #   - Docker Compose v2
 #
 # Usage:
+#   cd recipes/pihole
 #   mkdir -p secrets && echo -n "your-password" > secrets/pihole_password.txt
-#   docker compose -f recipes/pihole.yml config --quiet
-#   docker compose -f recipes/pihole.yml up -d
+#   docker compose config --quiet
+#   docker compose up -d
 #
 # Access:
 #   Admin UI:  http://<host-ip>:8053/admin
@@ -107,7 +108,7 @@ services:
 
 secrets:
   pihole_password:
-    file: ../secrets/pihole_password.txt
+    file: ./secrets/pihole_password.txt
 
 networks:
   dns:

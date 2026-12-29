@@ -11,27 +11,34 @@ inline where an application requires them.
 
 | Recipe | What it runs | Key exceptions |
 | ------ | ------------ | -------------- |
-| [pihole.yml](pihole.yml) | Pi-hole DNS ad blocker | `NET_BIND_SERVICE`, `NET_RAW` (DNS + optional DHCP), entrypoint capabilities, FTL as root |
-| [nextcloud.yml](nextcloud.yml) | Nextcloud + MariaDB + Redis | `NET_BIND_SERVICE` (Apache), `SYS_NICE` (MariaDB), entrypoint capabilities, writable app dir |
-| [traefik.yml](traefik.yml) | Traefik v3 reverse proxy with HTTPS | `NET_BIND_SERVICE`, Docker socket (read-only) |
+| [pihole](pihole/docker-compose.yml) | Pi-hole DNS ad blocker | `NET_BIND_SERVICE`, `NET_RAW` (DNS + optional DHCP), entrypoint capabilities, FTL as root |
+| [nextcloud](nextcloud/docker-compose.yml) | Nextcloud + MariaDB + Redis | `NET_BIND_SERVICE` (Apache), `SYS_NICE` (MariaDB), entrypoint capabilities, writable app dir |
+| [traefik](traefik/docker-compose.yml) | Traefik v3 reverse proxy with HTTPS | `NET_BIND_SERVICE`, Docker socket (read-only) |
 
 ---
 
 ## How to Use a Recipe
 
 ```bash
-# 1. Create required secrets (check the recipe header for specifics)
+# 1. Go to the recipe folder — each recipe is one folder
+cd recipes/<recipe>
+
+# 2. Create required secrets (check the recipe header for specifics)
 mkdir -p secrets
 
-# 2. Validate the compose file
-docker compose -f recipes/<recipe>.yml config --quiet
+# 3. Validate the compose file
+docker compose config --quiet
 
-# 3. Deploy
-docker compose -f recipes/<recipe>.yml up -d
+# 4. Deploy
+docker compose up -d
 
-# 4. Check status
-docker compose -f recipes/<recipe>.yml ps
+# 5. Check status
+docker compose ps
 ```
+
+To test a recipe the way CI does — boot it with throwaway secrets and data, wait for healthy,
+then remove everything — run `scripts/boot-test.sh recipes/<recipe>/docker-compose.yml` from the
+repo root.
 
 Each recipe is self-contained with its own secrets, networks, and volumes.
 Read the header comments in each file for setup instructions.

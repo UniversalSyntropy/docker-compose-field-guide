@@ -21,7 +21,7 @@ with Claude Code, VS Code, Cursor, and any MCP-compatible client.
 | `get_compose_template` | Annotated docker-compose.yml reference template |
 | `list_guides` | All documentation guides (filename + title) |
 | `get_guide` | A specific guide by filename |
-| `list_recipes` | Available hardened recipe filenames |
+| `list_recipes` | Available hardened recipe names |
 | `get_recipe` | A specific recipe by filename |
 | `list_scripts` | Helper scripts with descriptions |
 | `get_script` | A specific helper script |

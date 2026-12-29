@@ -23,8 +23,9 @@
 #   touch ${DATA_DIR:-/mnt/data}/traefik/acme.json
 #   chmod 600 ${DATA_DIR:-/mnt/data}/traefik/acme.json
 #   # 3. Deploy
-#   docker compose -f recipes/traefik.yml config --quiet
-#   docker compose -f recipes/traefik.yml up -d
+#   cd recipes/traefik
+#   docker compose config --quiet
+#   docker compose up -d
 #
 # To route a service through Traefik, add labels to it:
 #   labels:

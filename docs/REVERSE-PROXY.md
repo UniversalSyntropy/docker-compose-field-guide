@@ -57,7 +57,7 @@ Internet / LAN
 
 ## Quick Start with Traefik
 
-The recipe at [`recipes/traefik.yml`](../recipes/traefik.yml) is a
+The recipe at [`recipes/traefik/docker-compose.yml`](../recipes/traefik/docker-compose.yml) is a
 ready-to-deploy hardened Traefik setup. Here's the short version:
 
 ### 1. Prepare the certificate store
@@ -83,7 +83,7 @@ Or add these to your `.env` file.
 ### 3. Deploy Traefik
 
 ```bash
-docker compose -f recipes/traefik.yml up -d
+cd recipes/traefik && docker compose up -d
 ```
 
 ### 4. Route a service through Traefik
@@ -129,7 +129,7 @@ challenge on port 80. Requires:
 - Port 80 forwarded from your router to the Docker host
 - The domain's A/AAAA record pointing to your public IP
 
-This is what `recipes/traefik.yml` uses out of the box.
+This is what `recipes/traefik/docker-compose.yml` uses out of the box.
 
 ### DNS Challenge
 
@@ -169,7 +169,7 @@ This avoids the need for DNS challenges or port forwarding entirely.
 
 ## Security Hardening
 
-The `recipes/traefik.yml` file applies these controls:
+The `recipes/traefik/docker-compose.yml` file applies these controls:
 
 | Control | How |
 | ------- | --- |
