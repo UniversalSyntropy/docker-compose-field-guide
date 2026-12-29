@@ -113,7 +113,7 @@ services:
   # ---------------------------------------------------------------------------
   uptime-kuma:
     container_name: uptime-kuma
-    image: louislam/uptime-kuma:2.1.1
+    image: louislam/uptime-kuma:2.5.13
     <<: *default-security
     # read_only not practical — Uptime Kuma writes SQLite to /app/data.
     # Compensation: no-new-privileges set, capabilities dropped.
