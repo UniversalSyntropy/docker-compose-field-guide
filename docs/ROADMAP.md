@@ -37,7 +37,7 @@ matrix. Each wave deliberately exercises different guide patterns, so expanding 
 also tests the guide itself.
 
 The candidate list was reviewed on 2026-12-29 against upstream activity and GitHub stars; see
-[Catalogue target](#catalogue-target-24-recipes) for the rules and the result.
+[Catalogue target](#catalogue-target-36-recipes) for the rules and the result.
 
 ### The loop for each stack
 
@@ -55,9 +55,10 @@ The candidate list was reviewed on 2026-12-29 against upstream activity and GitH
 A recipe that boots first try still produces output for step 5 — at minimum, confirmation of
 which guide defaults the upstream image tolerates. A recipe that fights back produces more.
 
-### Catalogue target: 24 recipes
+### Catalogue target: 36 recipes
 
-The target is 24 boot-tested recipes: the 3 that exist plus 21 new ones in three waves of 7.
+The target is 36 boot-tested recipes: the first 24 below — 3 that existed plus 21 in three waves
+of 7 — and a fourth wave of 12 added after the [collection survey](#collection-survey-2026-12-30).
 The number is a balance. It is enough to cover what a typical homelab runs, one or two stacks
 per use, and small enough that every pin stays scanned and every stack stays boot-tested.
 
@@ -145,10 +146,10 @@ DoTheEvo and ChristianLempa collections — and each app counted by how many inc
 Most of the 24 sit in the top rows, which supports the plan. The survey also names popular
 stacks the 24 do not cover.
 
-### Wave 4 — proposed, from the survey
+### Wave 4 — from the survey
 
-Twelve more, each in at least four of the seven collections. Building them raises the target
-from 24 to 36; that needs the maintainer's yes, so they are listed, not committed.
+Twelve more, each in at least four of the seven collections. With wave 4 the target is 36
+recipes (decided 2026-12-30).
 
 | Stack | In N of 7 | Compose shape | Guide patterns exercised |
 |---|---|---|---|
@@ -165,7 +166,7 @@ from 24 to 36; that needs the maintainer's yes, so they are listed, not committe
 | Actual Budget | 4 | Single service | Non-root, data volume ownership |
 | FreshRSS | 4 | App + Postgres | Cron inside the container, Apache capabilities |
 
-### Backlog (not counted in the 24)
+### Backlog (not counted in the 36)
 
 Maintained and popular; build one when a wave is done or a contributor offers it: Nginx Proxy
 Manager, Pangolin, Headscale, Authentik, Pocket ID, Frigate, Dify, Karakeep, Actual Budget,
@@ -196,6 +197,6 @@ blocks). The MCP `validate_compose` tool lands once wave 1 is in.
 - Every recipe and block boots to healthy in CI — zero config-only validation
 - The linter reports per service, not per document
 - An agent can generate, validate, and fix a stack using only this repo's MCP tools
-- The catalogue covers at least the wave 1 stacks (10 recipes); 24 is the target for the full plan
+- The catalogue covers at least the wave 1 stacks (10 recipes); 36 is the target for the full plan
 
 [← Back to README](../README.md)

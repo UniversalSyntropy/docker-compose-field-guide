@@ -22,7 +22,7 @@
 ### Changed
 
 - Roadmap: survey of seven Compose collections and app stores on GitHub, counting which apps
-  each ships. A wave 4 of 12 stacks is proposed from it (target 36, not yet committed)
+  each ships. A wave 4 of 12 stacks comes from it; the catalogue target is now 36
 - `AGENTS.md` is now the one home of the agent rules. `CLAUDE.md` imports it, and the MCP tool
   `get_compose_standards` reads it. Added the verify commands and the exception rule
 - **Recipes moved to one folder each:** `recipes/<name>.yml` is now
