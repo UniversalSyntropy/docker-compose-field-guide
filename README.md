@@ -44,7 +44,10 @@ sets it apart — your tools follow the same standards you do.
 - **[A troubleshooting guide](docs/TROUBLESHOOTING.md)** — step-by-step [debugging playbook](docs/TROUBLESHOOTING.md#2-debugging-playbook),
   [decision tree](docs/TROUBLESHOOTING.md#6-troubleshooting-decision-tree), and fixes for orphan containers, port conflicts, and data that "disappears" after a recreate.
 - **[A monitoring stack](monitoring/)** — Prometheus, Grafana, Node Exporter, and cAdvisor. A reference config you'll want to adapt to your setup (Node Exporter gives meaningful host metrics on Linux only).
-- **[Hardened recipes](recipes/)** — ready-to-deploy templates for [Pi-hole](recipes/pihole/docker-compose.yml), [Nextcloud](recipes/nextcloud/docker-compose.yml), [Traefik](recipes/traefik/docker-compose.yml), [Caddy](recipes/caddy/docker-compose.yml), [Navidrome](recipes/navidrome/docker-compose.yml), and [Vaultwarden](recipes/vaultwarden/docker-compose.yml) — each boot-tested in CI, with security exceptions documented inline.
+- **[Hardened recipes](recipes/)** — ready-to-deploy templates for [Pi-hole](recipes/pihole/docker-compose.yml), [Nextcloud](recipes/nextcloud/docker-compose.yml),
+  [Traefik](recipes/traefik/docker-compose.yml), [Caddy](recipes/caddy/docker-compose.yml),
+  [Navidrome](recipes/navidrome/docker-compose.yml), and [Vaultwarden](recipes/vaultwarden/docker-compose.yml) — each boot-tested
+  in CI, with security exceptions documented inline.
 - **[Reverse proxy & HTTPS guide](docs/REVERSE-PROXY.md)** — how to put Traefik in front of your services with automatic Let's Encrypt certificates.
 - **[Advanced secrets management](docs/SECRETS-MANAGEMENT.md)** — graduating from plain-text secrets to SOPS, Doppler, or git-crypt.
 - **[Helper scripts](scripts/)** — safe resets, hard resets, disk reports, and pruning. So you don't have to remember the flags.
