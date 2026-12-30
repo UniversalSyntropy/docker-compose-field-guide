@@ -1,0 +1,91 @@
+# =============================================================================
+# RECIPE: Caddy — Reverse Proxy with Automatic HTTPS
+# =============================================================================
+# A hardened Caddy 2 deployment. Caddy gets and renews TLS certificates on
+# its own, and its whole configuration is one short file (Caddyfile).
+#
+# Caddy or Traefik? Both are in this repo. Caddy: one config file you edit,
+# fewer moving parts, no Docker socket. Traefik: routes come from container
+# labels, so a new service needs no proxy edit — at the cost of mounting the
+# Docker socket (see recipes/traefik).
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#   - For public certificates: a domain pointing at this host, ports 80/443 open
+#
+# Usage:
+#   cd recipes/caddy
+#   # 1. Edit Caddyfile — the default serves plain HTTP on port 80 so the
+#   #    stack starts with no domain. Add your sites below it.
+#   docker compose config --quiet
+#   docker compose up -d
+#   # 2. After a Caddyfile edit, reload with no downtime:
+#   docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+#
+# To put a service behind Caddy, attach it to the `proxy` network and add a
+# site block to the Caddyfile:
+#   app.example.com {
+#       reverse_proxy app:8080
+#   }
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    # --- Security ---
+    # Cannot use a shared security anchor: Caddy needs one capability back,
+    # and YAML anchors don't merge lists (BEST-PRACTICES.md §1.2).
+    security_opt:
+      - no-new-privileges:true           # CIS 5.25
+    cap_drop:
+      - ALL                              # CIS 5.3
+    cap_add:
+      # EXCEPTION: binds to ports 80 and 443 (privileged).
+      # Compensation: all other capabilities dropped, read-only root
+      # filesystem, no Docker socket.
+      - NET_BIND_SERVICE
+    read_only: true
+    tmpfs:
+      - /tmp
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"                    # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and keys live in /data — back this directory up.
+      # Losing it means new certificates, and Let's Encrypt rate-limits those.
+      - ${DATA_DIR:-/mnt/data}/caddy/data:/data
+      - ${DATA_DIR:-/mnt/data}/caddy/config:/config
+    environment:
+      - TZ=${TZ:-UTC}
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 150
+    stop_grace_period: 10s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # The admin API answers on localhost inside the container only, so the
+      # check does not depend on which sites the Caddyfile defines.
+      # Gotcha: 127.0.0.1, not localhost — see the Caddyfile global options.
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    name: proxy                          # Fixed name so other stacks can join
+    driver: bridge

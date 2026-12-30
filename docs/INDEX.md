@@ -216,6 +216,9 @@ A topical index covering every concept across all documents in this repo. Use th
 - Pi-hole (DNS ad blocker) — [recipes/pihole/docker-compose.yml](../recipes/pihole/docker-compose.yml)
 - Nextcloud (self-hosted cloud) — [recipes/nextcloud/docker-compose.yml](../recipes/nextcloud/docker-compose.yml)
 - Traefik (reverse proxy with HTTPS) — [recipes/traefik/docker-compose.yml](../recipes/traefik/docker-compose.yml)
+- Caddy (reverse proxy with automatic HTTPS) — [recipes/caddy/docker-compose.yml](../recipes/caddy/docker-compose.yml)
+- Navidrome (music streaming) — [recipes/navidrome/docker-compose.yml](../recipes/navidrome/docker-compose.yml)
+- Vaultwarden (password manager) — [recipes/vaultwarden/docker-compose.yml](../recipes/vaultwarden/docker-compose.yml)
 
 ## Quickstart Stack & MCP Server
 

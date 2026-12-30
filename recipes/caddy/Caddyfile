@@ -1,0 +1,28 @@
+# Caddyfile — https://caddyserver.com/docs/caddyfile
+
+{
+	# Email for Let's Encrypt expiry notices (recommended for public sites)
+	# email you@example.com
+
+	# Admin API on IPv4 localhost inside the container. The healthcheck in
+	# docker-compose.yml calls it. It is not published to the host.
+	admin 127.0.0.1:2019
+}
+
+# Default site: plain HTTP on port 80, so the stack starts with no domain.
+# Replace it with your own sites.
+:80 {
+	respond "Caddy is running" 200
+}
+
+# Public site — Caddy gets a Let's Encrypt certificate on its own:
+# app.example.com {
+#	reverse_proxy app:8080
+# }
+
+# LAN-only name — Caddy signs with its own internal CA. Install the root
+# certificate from /data/caddy/pki/authorities/local/root.crt on your devices:
+# app.home.arpa {
+#	tls internal
+#	reverse_proxy app:8080
+# }

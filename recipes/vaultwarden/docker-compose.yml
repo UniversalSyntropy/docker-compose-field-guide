@@ -1,0 +1,99 @@
+# =============================================================================
+# RECIPE: Vaultwarden — Self-Hosted Password Manager
+# =============================================================================
+# A hardened Vaultwarden deployment (a Bitwarden-compatible server). Runs as
+# a non-root user with a read-only root filesystem and no capabilities.
+#
+# HTTPS is required. Bitwarden clients and the web vault refuse to work over
+# plain HTTP (except on localhost). Put this behind a reverse proxy with a
+# certificate — see recipes/caddy or recipes/traefik. That is why the port
+# below is published on 127.0.0.1 only.
+#
+# This is the most sensitive data you will host. Back up the data directory
+# (see BEST-PRACTICES.md §13) and test a restore before you rely on it.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#   - A reverse proxy with HTTPS in front
+#
+# Usage:
+#   cd recipes/vaultwarden
+#   # 1. The container runs as PUID:PGID (default 1000:1000):
+#   mkdir -p ${DATA_DIR:-/mnt/data}/vaultwarden
+#   sudo chown 1000:1000 ${DATA_DIR:-/mnt/data}/vaultwarden
+#   # 2. Admin token: store an Argon2 hash, not the plain token. Generate it
+#   #    with the image, then save the printed string (it starts $argon2id$):
+#   docker run --rm -it vaultwarden/server:1.38.0-alpine /vaultwarden hash
+#   mkdir -p secrets && nano secrets/vaultwarden_admin_token.txt
+#   # 3. Start:
+#   DOMAIN=example.com docker compose up -d
+#
+# Access:
+#   Vault:  https://vault.<your-domain>   (through your reverse proxy)
+#   Admin:  https://vault.<your-domain>/admin — invite your users here.
+#           Public sign-up is off.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+
+  vaultwarden:
+    image: vaultwarden/server:1.38.0-alpine
+    <<: *default-security
+    user: "${PUID:-1000}:${PGID:-1000}"  # Non-root — owns the data directory
+    read_only: true                      # Writes only to /data
+    tmpfs:
+      - /tmp
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/vaultwarden:/data
+    secrets:
+      - vaultwarden_admin_token
+    ports:
+      # Localhost only — the reverse proxy is the way in. If the proxy runs
+      # in Docker, attach both to one network and drop this line.
+      - "127.0.0.1:8222:8080"
+    environment:
+      - TZ=${TZ:-UTC}
+      # The image listens on port 80 by default, which a non-root user
+      # cannot bind. 8080 needs no capability.
+      - ROCKET_PORT=8080
+      # The public URL. Attachments and email links break if this is wrong.
+      - DOMAIN=https://vault.${DOMAIN:-example.com}
+      - SIGNUPS_ALLOWED=false            # Invite users from /admin
+      # Vaultwarden reads any setting from a file when the name ends _FILE
+      - ADMIN_TOKEN_FILE=/run/secrets/vaultwarden_admin_token
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 150
+    stop_grace_period: 15s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # The image ships this script; stated here so the timing is explicit
+      test: ["CMD", "/healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - vault
+
+networks:
+  vault:
+    driver: bridge
+
+secrets:
+  vaultwarden_admin_token:
+    file: ./secrets/vaultwarden_admin_token.txt
