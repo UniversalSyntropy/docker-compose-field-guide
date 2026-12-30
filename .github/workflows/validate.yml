@@ -119,6 +119,10 @@ jobs:
             file: recipes/navidrome/docker-compose.yml
           - name: vaultwarden
             file: recipes/vaultwarden/docker-compose.yml
+          - name: n8n
+            file: recipes/n8n/docker-compose.yml
+          - name: home-assistant
+            file: recipes/home-assistant/docker-compose.yml
     steps:
       - uses: actions/checkout@v7
 

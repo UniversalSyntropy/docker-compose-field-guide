@@ -53,6 +53,8 @@
   Navidrome (music streaming) and Vaultwarden (password manager). Navidrome and Vaultwarden run
   non-root, read-only and with no capabilities — no security exception. All three are in the CI
   boot matrix
+- **Recipes (wave 1):** n8n with PostgreSQL (secrets by `_FILE`, internal database network) and
+  Home Assistant with Music Assistant (the guide's host-networking case)
 - **Skills and a command line tool** — a second, lower-token route beside the MCP server.
   `mcp-server/fieldguide.py` reads the guide by section (`toc`, `section`, `search`), lists
   recipes and runs the linter. Three skills in `.claude/skills/` (`compose-field-guide`,
@@ -62,7 +64,8 @@
 - `scripts/pin-audit.sh` and a weekly Pin Audit workflow: scans every pinned image in the repo
   with Trivy and fails on a critical CVE that a newer version fixes (roadmap item 1.4). Findings that
   no newer tag fixes go in `.github/pin-audit/<image>.yaml` with a reason and an expiry date.
-  The audit also runs on any pull request that changes a compose file
+  The audit also runs on any pull request that changes a compose file. Kernel header
+  findings (`linux-libc-dev`) are ignored for every image: a container runs the host's kernel
 - `scripts/boot-test.sh`: boots a compose file with throwaway secrets and data, waits for every
   service to be healthy, then removes everything. CI now boots the template, monitoring,
   quickstart and all recipes with their hardening intact (roadmap item 1.2) — the old live test
