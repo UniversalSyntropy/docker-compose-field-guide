@@ -16,6 +16,7 @@ How to use this repo as a shared knowledge base for AI coding agents — Claude 
 6. [Practical setup plan](#6-practical-setup-plan)
 7. [Repo structure for multi-agent support](#7-repo-structure-for-multi-agent-support)
 8. [MCP server](#8-mcp-server)
+9. [Skills and the fieldguide command](#9-skills-and-the-fieldguide-command)
 
 ---
 
@@ -151,7 +152,9 @@ Claude Code uses `CLAUDE.md` for project instructions and Skills for reusable ta
 - `CLAUDE.md` → project policy and constraints (always active)
 - Skills → repeatable task workflows (loaded on demand)
 
-**Included in this repo:** [CLAUDE.md](../CLAUDE.md)
+**Included in this repo:** [CLAUDE.md](../CLAUDE.md) (imports `AGENTS.md`, so the rules have one
+home) and three skills in [`.claude/skills/`](../.claude/skills/) — see
+[section 9](#9-skills-and-the-fieldguide-command).
 
 ### 5.2 OpenAI Codex
 
@@ -309,9 +312,9 @@ The `mcp-server/` directory contains a
 the field guide as tools for AI agents. This works across Claude Code, VS Code
 with Copilot, and any MCP-compatible client.
 
-The MCP server provides 11 tools including `get_best_practices`,
-`get_compose_template`, `list_recipes`, and `check_compose_text` (a linter
-that checks compose YAML against field guide standards).
+The MCP server provides 14 tools including `list_sections` and `get_section` (read one part
+of a guide), `get_compose_template`, `list_recipes`, and `check_compose_text` (a linter that
+checks each service against field guide standards).
 
 See [mcp-server/README.md](../mcp-server/README.md) for setup instructions.
 
@@ -349,6 +352,55 @@ Configuration" from the command palette; macOS path:
   }
 }
 ```
+
+---
+
+## 9. Skills and the fieldguide command
+
+MCP is one way to give an agent this guide. It has a cost: every tool definition sits in the
+agent's context whether or not it is used, and a tool that returns a whole guide spends
+thousands of tokens on one question. The second way is a skill plus a command line tool. The
+agent sees a short description, loads the instructions only when the task calls for them, and
+runs a command that returns one section.
+
+Both routes ship in this repo and read the same files. Use whichever your tool supports.
+
+| | MCP server | Skill + `fieldguide.py` |
+|---|---|---|
+| Setup | Register the server per client | None inside this repo; copy three folders for other projects |
+| Idle cost | About 1,100 tokens of tool definitions (less where the client defers them) | About 200 tokens: three skill descriptions |
+| One rule from the guide | 17,100 tokens with `get_best_practices`; about 700 with `list_sections` + `get_section` | About 700 tokens: `toc` + `section` |
+| Needs | An MCP client, Python, the `mcp` package | A shell and Python |
+| Lint a compose file | `check_compose_text` | `fieldguide.py lint` |
+
+Token figures are estimates (characters ÷ 4), measured on 2026-12-29.
+
+### The skills
+
+| Skill | Use |
+|---|---|
+| [`compose-field-guide`](../.claude/skills/compose-field-guide/SKILL.md) | The base skill: section-level lookup, the standards, the lint and boot loop |
+| [`compose-new`](../.claude/skills/compose-new/SKILL.md) | Build a new hardened stack or recipe, with a done-check |
+| [`compose-review`](../.claude/skills/compose-review/SKILL.md) | Audit a compose file and report per service; changes nothing |
+
+They follow the [Agent Skills](https://agentskills.io/specification) format: a folder with a
+`SKILL.md` that has a name and a description. Claude Code loads `.claude/skills/` when you work
+in this repo. For other projects, copy the folders to `~/.claude/skills/` and use the path of
+your clone in the commands. Other agents that read the format look in their own folder — check
+your tool's documentation for the location.
+
+### The command
+
+```bash
+python mcp-server/fieldguide.py toc best-practices --depth 2   # chapters with token sizes
+python mcp-server/fieldguide.py section best-practices 3.2     # one section
+python mcp-server/fieldguide.py search shm_size                # where a term is covered
+python mcp-server/fieldguide.py recipes                        # recipe names
+python mcp-server/fieldguide.py lint docker-compose.yml        # per-service lint, exit 1 on issues
+```
+
+Any agent with a shell can run it. `AGENTS.md` names these commands, so Codex, Cursor and other
+tools that read `AGENTS.md` get the low-cost route with no extra setup.
 
 ---
 

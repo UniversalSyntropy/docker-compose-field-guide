@@ -221,7 +221,8 @@ A topical index covering every concept across all documents in this repo. Use th
 
 - Quickstart stack (Homepage + Uptime Kuma demo) — [quickstart/README.md](../quickstart/README.md)
 - Quickstart compose file — [quickstart/docker-compose.yml](../quickstart/docker-compose.yml)
-- MCP server overview and setup (11 tools for AI agents) — [mcp-server/README.md](../mcp-server/README.md)
+- MCP server overview and setup (14 tools for AI agents) — [mcp-server/README.md](../mcp-server/README.md)
+- Agent skills and the `fieldguide` command (no MCP needed) — [AGENT-SETUP.md §9](AGENT-SETUP.md#9-skills-and-the-fieldguide-command)
 - MCP server source — [mcp-server/server.py](../mcp-server/server.py)
 - MCP registration per agent tool — [AGENT-SETUP.md](AGENT-SETUP.md)
 - v1.2 roadmap (validation depth, blocks, recipe waves) — [ROADMAP.md](ROADMAP.md)

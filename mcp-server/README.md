@@ -15,8 +15,11 @@ with Claude Code, VS Code, Cursor, and any MCP-compatible client.
 
 | Tool | What it returns |
 | --- | --- |
-| `get_compose_standards` | Compose coding standards from CLAUDE.md |
-| `get_best_practices` | Full best practices guide (21 sections) |
+| `get_compose_standards` | Compose coding standards from AGENTS.md |
+| `list_sections` | Headings of one guide, each with an approximate token size |
+| `get_section` | One section of a guide, by number (`3.2`) or heading text |
+| `search_guide` | Which sections mention a term, across every guide |
+| `get_best_practices` | Full best practices guide (about 17,000 tokens — prefer `get_section`) |
 | `get_troubleshooting` | Troubleshooting and debugging playbook |
 | `get_compose_template` | Annotated docker-compose.yml reference template |
 | `list_guides` | All documentation guides (filename + title) |
@@ -26,6 +29,39 @@ with Claude Code, VS Code, Cursor, and any MCP-compatible client.
 | `list_scripts` | Helper scripts with descriptions |
 | `get_script` | A specific helper script |
 | `check_compose_text` | Validate compose YAML against field guide standards |
+
+### Read one section, not the guide
+
+`get_best_practices` returns the whole guide: about 17,000 tokens for any question.
+`list_sections` then `get_section` answers the same question for a few hundred:
+
+| Call | Approximate tokens |
+| --- | --- |
+| `get_best_practices` | 17,100 |
+| `list_sections("best-practices", depth=2)` | 240 |
+| `get_section("best-practices", "3.2")` | 450 |
+| A typical subsection (median of 86) | 140 |
+
+Token figures are estimates (characters ÷ 4), measured on 2026-12-29.
+
+### The same jobs without MCP
+
+An agent with a shell needs no MCP server. `fieldguide.py` reads the guide by section and runs
+the linter. Nothing loads into context until a command runs:
+
+```bash
+python mcp-server/fieldguide.py toc best-practices --depth 2
+python mcp-server/fieldguide.py section best-practices 3.2
+python mcp-server/fieldguide.py search no-new-privileges
+python mcp-server/fieldguide.py recipes
+python mcp-server/fieldguide.py recipe pihole
+python mcp-server/fieldguide.py lint docker-compose.yml
+```
+
+The skills in [`.claude/skills/`](../.claude/skills/) tell an agent when and how to use these
+commands. See [AGENT-SETUP.md §9](../docs/AGENT-SETUP.md#9-skills-and-the-fieldguide-command).
+
+### The linter
 
 The `check_compose_text` tool is a linter. Pass it a full compose file and it
 checks each service on its own. Findings carry the service name and one of two levels:

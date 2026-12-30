@@ -16,6 +16,13 @@ This repo is a detailed Docker Compose reference. Follow these standards when wo
 - Use `read_only: true` + `tmpfs` where possible
 - Only publish ports that need external access
 
+## Verify
+
+- Lint: `python mcp-server/fieldguide.py lint <compose-file>` (per service, exit 1 on issues)
+- Boot test: `scripts/boot-test.sh <compose-file>` (throwaway secrets, waits for healthy)
+- Read one section of the guide: `python mcp-server/fieldguide.py section best-practices 3.2`
+- Document each security exception inline with `# EXCEPTION:`, a reason and a compensation
+
 ## Workflow
 
 1. Plan first, YAML second
