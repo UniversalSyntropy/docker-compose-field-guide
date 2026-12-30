@@ -1,0 +1,166 @@
+# =============================================================================
+# RECIPE: n8n — Workflow Automation with PostgreSQL
+# =============================================================================
+# A hardened n8n deployment backed by PostgreSQL. n8n's default database is
+# SQLite; PostgreSQL is the supported choice once workflows matter.
+#
+# The encryption key protects every credential stored in n8n. If you lose
+# it, the saved credentials cannot be decrypted. Back up the secret file
+# together with the database (BEST-PRACTICES.md §13).
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#
+# Usage:
+#   cd recipes/n8n
+#   mkdir -p secrets
+#   openssl rand -hex 24 > secrets/n8n_db_password.txt
+#   openssl rand -hex 32 > secrets/n8n_encryption_key.txt
+#   # n8n runs as UID 1000 and must own its data directory:
+#   mkdir -p ${DATA_DIR:-/mnt/data}/n8n/data
+#   sudo chown 1000:1000 ${DATA_DIR:-/mnt/data}/n8n/data
+#   docker compose config --quiet
+#   docker compose up -d
+#
+# Access:
+#   Web UI: http://<host-ip>:5678 — the first visit creates the owner account.
+#
+# Behind a reverse proxy with HTTPS (recipes/caddy or recipes/traefik), set
+# N8N_HOST and WEBHOOK_URL to the public name, N8N_PROTOCOL=https, and remove
+# N8N_SECURE_COOKIE=false.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # n8n — workflow editor and runner
+  # ---------------------------------------------------------------------------
+  n8n:
+    image: n8nio/n8n:3.8.2
+    <<: *default-security
+    # The image runs as the non-root user `node` (UID 1000) by default
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /home/node/.cache
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/n8n/data:/home/node/.n8n
+    secrets:
+      - n8n_db_password
+      - n8n_encryption_key
+    ports:
+      - "5678:5678"
+    environment:
+      - TZ=${TZ:-UTC}
+      - GENERIC_TIMEZONE=${TZ:-UTC}      # Timezone for schedule triggers
+      # --- Database ---
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_HOST=n8n-db
+      - DB_POSTGRESDB_PORT=5432
+      - DB_POSTGRESDB_DATABASE=n8n
+      - DB_POSTGRESDB_USER=n8n
+      # n8n reads a setting from a file when the name ends _FILE
+      - DB_POSTGRESDB_PASSWORD_FILE=/run/secrets/n8n_db_password
+      - N8N_ENCRYPTION_KEY_FILE=/run/secrets/n8n_encryption_key
+      # --- Address ---
+      - N8N_HOST=${N8N_HOST:-localhost}
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=${WEBHOOK_URL:-http://localhost:5678/}
+      # Plain HTTP on a LAN: the login cookie must not require HTTPS.
+      # Remove this line when n8n is behind an HTTPS reverse proxy.
+      - N8N_SECURE_COOKIE=false
+      # --- Privacy ---
+      - N8N_DIAGNOSTICS_ENABLED=false    # No usage telemetry
+      - N8N_VERSION_NOTIFICATIONS_ENABLED=false
+    mem_limit: 1g                        # Workflows with large payloads need more
+    cpus: 2.0
+    pids_limit: 300
+    stop_grace_period: 30s               # Let running executions finish
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # Gotcha: the image has no curl or wget. Node is always there.
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:5678/healthz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s                  # First start runs database migrations
+    depends_on:
+      n8n-db:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL — n8n's database
+  # ---------------------------------------------------------------------------
+  n8n-db:
+    image: postgres:18.7
+    <<: *default-security
+    # EXCEPTION: the entrypoint starts as root, takes ownership of the data
+    # directory, then drops to the postgres user. With every capability
+    # dropped it fails at chown and the container restarts
+    # (BEST-PRACTICES.md §3.2).
+    # Compensation: only these five are added back, no-new-privileges stays,
+    # backend-only network, no published port.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    volumes:
+      # Postgres 18+ keeps data in a folder per major version under this path
+      - ${DATA_DIR:-/mnt/data}/n8n/postgres:/var/lib/postgresql
+    secrets:
+      - n8n_db_password
+    environment:
+      - POSTGRES_DB=n8n
+      - POSTGRES_USER=n8n
+      - POSTGRES_PASSWORD_FILE=/run/secrets/n8n_db_password
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+    stop_grace_period: 30s               # Time to flush WAL on shutdown
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U n8n -d n8n"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - backend                          # Not reachable from outside
+
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: true                       # No route out: the database stays private
+
+secrets:
+  n8n_db_password:
+    file: ./secrets/n8n_db_password.txt
+  n8n_encryption_key:
+    file: ./secrets/n8n_encryption_key.txt

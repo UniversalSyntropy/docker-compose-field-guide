@@ -17,6 +17,8 @@ inline where an application requires them.
 | [caddy](caddy/docker-compose.yml) | Caddy 2 reverse proxy with automatic HTTPS | `NET_BIND_SERVICE` |
 | [navidrome](navidrome/docker-compose.yml) | Navidrome music streaming server | None — every default applies |
 | [vaultwarden](vaultwarden/docker-compose.yml) | Vaultwarden password manager | None — every default applies |
+| [n8n](n8n/docker-compose.yml) | n8n workflow automation + PostgreSQL | Entrypoint capabilities (PostgreSQL) |
+| [home-assistant](home-assistant/docker-compose.yml) | Home Assistant + Music Assistant | Host networking (device discovery), writable root filesystem |
 
 ---
 

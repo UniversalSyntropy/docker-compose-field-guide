@@ -1,0 +1,113 @@
+# =============================================================================
+# RECIPE: Home Assistant + Music Assistant
+# =============================================================================
+# Home Assistant (home automation hub) with Music Assistant (a music library
+# and multi-room player manager that plugs into Home Assistant).
+#
+# This recipe is the guide's host-networking case. Both services find devices
+# on your LAN with mDNS, SSDP and broadcast traffic. That traffic does not
+# cross a Docker bridge network, so both use `network_mode: host`. The cost:
+# no network isolation — each service can reach, and listen on, anything the
+# host can. The other controls (capabilities, resource limits, logging,
+# healthchecks) still apply and matter more because of it.
+#
+# Requirements:
+#   - Docker Engine 24+ on Linux (host networking does not work the same way
+#     on Docker Desktop for macOS or Windows)
+#   - Docker Compose v2
+#
+# Usage:
+#   cd recipes/home-assistant
+#   docker compose config --quiet
+#   docker compose up -d
+#
+# Access:
+#   Home Assistant:  http://<host-ip>:8123  (first visit runs onboarding)
+#   Music Assistant: http://<host-ip>:8095
+#   Then in Home Assistant add the "Music Assistant" integration and point it
+#   at http://localhost:8095.
+#
+# Zigbee or Z-Wave USB stick: see the `devices:` note on the service below.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Home Assistant — web UI on port 8123
+  # ---------------------------------------------------------------------------
+  home-assistant:
+    image: homeassistant/home-assistant:2026.12.4
+    <<: *default-security
+    # EXCEPTION: host networking, for device discovery (mDNS, SSDP).
+    # Compensation: capabilities dropped, no-new-privileges, resource limits.
+    # Keep the host firewall on, and do not forward port 8123 from the
+    # internet — use a VPN or a reverse proxy with HTTPS.
+    network_mode: host
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/home-assistant/config:/config
+      - /etc/localtime:/etc/localtime:ro
+      # D-Bus, read-only: needed only for the Bluetooth integration
+      # - /run/dbus:/run/dbus:ro
+    # USB radio (Zigbee, Z-Wave): pass the one device, by its stable id,
+    # in place of `privileged: true`:
+    # devices:
+    #   - /dev/serial/by-id/<your-stick>:/dev/ttyUSB0
+    environment:
+      - TZ=${TZ:-UTC}
+    mem_limit: 1g
+    cpus: 2.0
+    pids_limit: 500
+    stop_grace_period: 60s               # Integrations need time to shut down
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1:8123/manifest.json"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s                  # First start installs core integrations
+
+  # ---------------------------------------------------------------------------
+  # Music Assistant — web UI on port 8095
+  # ---------------------------------------------------------------------------
+  music-assistant:
+    image: ghcr.io/music-assistant/server:2.11.3
+    <<: *default-security
+    # EXCEPTION: host networking, to find and stream to players (AirPlay,
+    # Chromecast, Sonos, Snapcast). Compensation: as for Home Assistant.
+    network_mode: host
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/home-assistant/music-assistant:/data
+      # Optional local music library, read-only:
+      # - ${MUSIC_DIR:-/mnt/data/music}:/media:ro
+    environment:
+      - TZ=${TZ:-UTC}
+      - LOG_LEVEL=info
+    mem_limit: 1g
+    cpus: 2.0
+    pids_limit: 500
+    stop_grace_period: 30s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8095', timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s

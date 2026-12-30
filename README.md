@@ -317,7 +317,9 @@ The [annotated template](docker-compose.yml) is a copy-paste starting point.
 │   ├── traefik/docker-compose.yml         ← Traefik v3 reverse proxy with HTTPS
 │   ├── caddy/                             ← Caddy 2 reverse proxy (compose file + Caddyfile)
 │   ├── navidrome/docker-compose.yml       ← Navidrome music streaming
-│   └── vaultwarden/docker-compose.yml     ← Vaultwarden password manager
+│   ├── vaultwarden/docker-compose.yml     ← Vaultwarden password manager
+│   ├── n8n/docker-compose.yml             ← n8n workflow automation + PostgreSQL
+│   └── home-assistant/docker-compose.yml  ← Home Assistant + Music Assistant (host networking)
 ├── docs/
 │   ├── BEST-PRACTICES.md                  ← Best practices (21 sections)
 │   ├── DOCKER-BASICS.md                   ← New to Docker? Start here
