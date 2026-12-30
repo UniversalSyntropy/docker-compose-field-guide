@@ -12,6 +12,7 @@
 #
 # Accepted findings live in .github/pin-audit/<image>.yaml, each with a
 # reason and an expiry date.
+# .github/pin-audit/policy.rego holds the rules that apply to every image.
 #
 # Exit code 1 if any image has a finding at the chosen severity that a newer
 # version fixes. Pulls every image — check free disk space first.
@@ -59,7 +60,9 @@ while IFS= read -r image; do
     -v /var/run/docker.sock:/var/run/docker.sock:ro \
     -v "${cache_dir}:/root/.cache" \
     "${accept_args[@]+"${accept_args[@]}"}" \
+    -v "${accept_dir}/policy.rego:/policy.rego:ro" \
     "$trivy_image" image --quiet --scanners vuln --ignore-unfixed \
+    --ignore-policy /policy.rego \
     ${accept_args[@]+--ignorefile /accept.yaml} \
     --severity "$severity" --exit-code 1 --no-progress "$image"; then
     echo "| \`${image}\` | ${note} |" >> "$summary"
