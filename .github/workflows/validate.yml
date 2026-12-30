@@ -123,6 +123,8 @@ jobs:
             file: recipes/n8n/docker-compose.yml
           - name: home-assistant
             file: recipes/home-assistant/docker-compose.yml
+          - name: hermes-agent
+            file: recipes/hermes-agent/docker-compose.yml
     steps:
       - uses: actions/checkout@v7
 

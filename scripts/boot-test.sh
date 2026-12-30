@@ -117,6 +117,11 @@ if ! compose up -d --wait --wait-timeout "$timeout"; then
   echo "FAIL: stack did not reach healthy" >&2
   compose ps -a >&2 || true
   compose logs --tail 40 >&2 || true
+  # What the healthcheck itself printed — container logs do not show it
+  for id in $(compose ps -a -q); do
+    docker inspect --format '{{.Name}} health: {{if .State.Health}}{{range .State.Health.Log}}[exit {{.ExitCode}}] {{.Output}}{{end}}{{else}}none{{end}}' "$id" \
+      2>/dev/null | tail -c 1500 >&2 || true
+  done
   exit 1
 fi
 
