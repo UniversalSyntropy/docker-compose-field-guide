@@ -1,0 +1,79 @@
+# =============================================================================
+# RECIPE: Navidrome — Self-Hosted Music Streaming
+# =============================================================================
+# A hardened Navidrome deployment: a music server with a web player that also
+# speaks the Subsonic API, so most Subsonic phone apps work with it.
+#
+# Navidrome is a clean hardening example: it runs as a non-root user, needs
+# no capabilities, and only writes to one directory — so every default in
+# this guide applies with no exception.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#
+# Usage:
+#   cd recipes/navidrome
+#   # The container runs as PUID:PGID (default 1000:1000). That user must own
+#   # the data directory and be able to read the music directory:
+#   mkdir -p ${DATA_DIR:-/mnt/data}/navidrome
+#   sudo chown 1000:1000 ${DATA_DIR:-/mnt/data}/navidrome
+#   MUSIC_DIR=/path/to/your/music docker compose up -d
+#
+# Access:
+#   Web UI: http://<host-ip>:4533 — the first visit creates the admin account,
+#   so open it straight after the first start.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+
+  navidrome:
+    image: deluan/navidrome:0.66.0
+    <<: *default-security
+    user: "${PUID:-1000}:${PGID:-1000}"  # Non-root — owns the data directory
+    read_only: true                      # Writes only to /data
+    tmpfs:
+      - /tmp
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/navidrome:/data
+      # Read-only: Navidrome never changes your music files
+      - ${MUSIC_DIR:-${DATA_DIR:-/mnt/data}/music}:/music:ro
+    ports:
+      - "4533:4533"
+    environment:
+      - TZ=${TZ:-UTC}
+      - ND_LOGLEVEL=info
+      - ND_SCANNER_SCHEDULE=@every 1h    # Rescan the library hourly
+      # Navidrome sends anonymous usage statistics by default. Off here;
+      # remove the line to opt in.
+      - ND_ENABLEINSIGHTSCOLLECTOR=false
+    mem_limit: 512m                      # Raise for very large libraries
+    cpus: 1.0
+    pids_limit: 200
+    stop_grace_period: 15s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:4533/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - media
+
+networks:
+  media:
+    driver: bridge

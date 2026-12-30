@@ -14,6 +14,9 @@ inline where an application requires them.
 | [pihole](pihole/docker-compose.yml) | Pi-hole DNS ad blocker | `NET_BIND_SERVICE`, `NET_RAW` (DNS + optional DHCP), entrypoint capabilities, FTL as root |
 | [nextcloud](nextcloud/docker-compose.yml) | Nextcloud + MariaDB + Redis | `NET_BIND_SERVICE` (Apache), `SYS_NICE` (MariaDB), entrypoint capabilities, writable app dir |
 | [traefik](traefik/docker-compose.yml) | Traefik v3 reverse proxy with HTTPS | `NET_BIND_SERVICE`, Docker socket (read-only) |
+| [caddy](caddy/docker-compose.yml) | Caddy 2 reverse proxy with automatic HTTPS | `NET_BIND_SERVICE` |
+| [navidrome](navidrome/docker-compose.yml) | Navidrome music streaming server | None — every default applies |
+| [vaultwarden](vaultwarden/docker-compose.yml) | Vaultwarden password manager | None — every default applies |
 
 ---
 

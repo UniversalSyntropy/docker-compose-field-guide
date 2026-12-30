@@ -1,0 +1,8 @@
+# CI-only override for the Caddy boot test.
+# Ports 80 and 443 are sometimes busy on GitHub runners. Remap them;
+# everything else boots as shipped.
+services:
+  caddy:
+    ports: !override
+      - "8080:80"
+      - "8443:443"

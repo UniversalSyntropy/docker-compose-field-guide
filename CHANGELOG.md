@@ -49,6 +49,10 @@
 
 ### Added
 
+- **Recipes (wave 1):** Caddy (reverse proxy with automatic HTTPS, compared with Traefik),
+  Navidrome (music streaming) and Vaultwarden (password manager). Navidrome and Vaultwarden run
+  non-root, read-only and with no capabilities — no security exception. All three are in the CI
+  boot matrix
 - **Skills and a command line tool** — a second, lower-token route beside the MCP server.
   `mcp-server/fieldguide.py` reads the guide by section (`toc`, `section`, `search`), lists
   recipes and runs the linter. Three skills in `.claude/skills/` (`compose-field-guide`,
