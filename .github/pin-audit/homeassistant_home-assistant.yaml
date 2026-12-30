@@ -1,0 +1,21 @@
+# Pin audit accept list for homeassistant/home-assistant
+# Read by scripts/pin-audit.sh. Each entry has a reason and an expiry date;
+# after that date the finding fails the audit again and must be re-checked.
+# Accept a finding only when the pinned tag is the newest one and upstream
+# has not shipped a fix.
+vulnerabilities:
+  - id: CVE-2026-115490
+    statement: "Accepted 2026-12-30. 2026.12.4 was the newest tag at that date; the fix is in an Alpine package the image has not been rebuilt with. Home Assistant releases monthly. Re-check at expiry or at the next release."
+    expired_at: 2027-03-30
+  - id: CVE-2026-116375
+    statement: "Accepted 2026-12-30. 2026.12.4 was the newest tag at that date; the fix is in an Alpine package the image has not been rebuilt with. Home Assistant releases monthly. Re-check at expiry or at the next release."
+    expired_at: 2027-03-30
+  - id: CVE-2026-123158
+    statement: "Accepted 2026-12-30. 2026.12.4 was the newest tag at that date; the fix is in an Alpine package the image has not been rebuilt with. Home Assistant releases monthly. Re-check at expiry or at the next release."
+    expired_at: 2027-03-30
+  - id: CVE-2026-135736
+    statement: "Accepted 2026-12-30. 2026.12.4 was the newest tag at that date; the fix is in an Alpine package the image has not been rebuilt with. Home Assistant releases monthly. Re-check at expiry or at the next release."
+    expired_at: 2027-03-30
+  - id: CVE-2026-58016
+    statement: "Accepted 2026-12-30. 2026.12.4 was the newest tag at that date; the fix is in an Alpine package the image has not been rebuilt with. Home Assistant releases monthly. Re-check at expiry or at the next release."
+    expired_at: 2027-03-30
