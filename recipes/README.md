@@ -19,6 +19,7 @@ inline where an application requires them.
 | [vaultwarden](vaultwarden/docker-compose.yml) | Vaultwarden password manager | None — every default applies |
 | [n8n](n8n/docker-compose.yml) | n8n workflow automation + PostgreSQL | Entrypoint capabilities (PostgreSQL) |
 | [home-assistant](home-assistant/docker-compose.yml) | Home Assistant + Music Assistant | Host networking (device discovery), writable root filesystem |
+| [hermes-agent](hermes-agent/docker-compose.yml) | Hermes Agent AI gateway | Entrypoint capabilities + `KILL` (s6 init), writable root filesystem |
 
 ---
 

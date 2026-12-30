@@ -21,6 +21,8 @@
 
 ### Changed
 
+- Roadmap: survey of seven Compose collections and app stores on GitHub, counting which apps
+  each ships. A wave 4 of 12 stacks is proposed from it (target 36, not yet committed)
 - `AGENTS.md` is now the one home of the agent rules. `CLAUDE.md` imports it, and the MCP tool
   `get_compose_standards` reads it. Added the verify commands and the exception rule
 - **Recipes moved to one folder each:** `recipes/<name>.yml` is now
@@ -55,6 +57,9 @@
   boot matrix
 - **Recipes (wave 1):** n8n with PostgreSQL (secrets by `_FILE`, internal database network) and
   Home Assistant with Music Assistant (the guide's host-networking case)
+- **Recipes (wave 1):** Hermes Agent, an AI agent gateway — with the limits an agent runtime
+  needs (own data directory only, localhost-bound ports)
+- `scripts/boot-test.sh` prints each container's healthcheck output when a boot fails
 - **Skills and a command line tool** — a second, lower-token route beside the MCP server.
   `mcp-server/fieldguide.py` reads the guide by section (`toc`, `section`, `search`), lists
   recipes and runs the linter. Three skills in `.claude/skills/` (`compose-field-guide`,

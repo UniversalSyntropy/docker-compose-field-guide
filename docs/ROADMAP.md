@@ -129,6 +129,42 @@ build time, per the README currency note.
 | gluetun | Moved to wave 1, as its own recipe | The VPN sidecar is the base for the *arr suite. Its repository moved owner — check the image name at build time |
 | Dozzle, Portainer, Nginx Proxy Manager, Loki, BookStack, FreshRSS, Linkding, Mealie, Audiobookshelf | Moved to the backlog | Valid and maintained, but each repeats a pattern a higher-demand stack already shows |
 
+### Collection survey (2026-12-30)
+
+A second check on demand: which apps do the Compose collections and app stores on GitHub ship?
+Seven were read — Coolify templates, Umbrel, Runtipi and CasaOS app stores, and the Haxxnet,
+DoTheEvo and ChristianLempa collections — and each app counted by how many include it.
+
+| In how many of 7 | Apps |
+|---|---|
+| 7 | Nextcloud, Portainer, Uptime Kuma |
+| 6 | Gitea, Grafana, Home Assistant, Immich, Jellyfin, Pi-hole, Syncthing, Vaultwarden |
+| 5 | AdGuard Home, Audiobookshelf, BookStack, Duplicati, Excalidraw, Firefly III, Linkwarden, Memos, n8n, Open WebUI, Plex, qBittorrent, Prowlarr, Radarr, Sonarr, Lidarr, Transmission |
+| 4 | Actual Budget, Changedetection, cloudflared, code-server, Forgejo, FreshRSS, Ghost, Homepage, IT-Tools, Karakeep, Mealie, Navidrome, Paperless-ngx, PhotoPrism, Seerr, Wiki.js |
+
+Most of the 24 sit in the top rows, which supports the plan. The survey also names popular
+stacks the 24 do not cover.
+
+### Wave 4 — proposed, from the survey
+
+Twelve more, each in at least four of the seven collections. Building them raises the target
+from 24 to 36; that needs the maintainer's yes, so they are listed, not committed.
+
+| Stack | In N of 7 | Compose shape | Guide patterns exercised |
+|---|---|---|---|
+| Portainer CE | 7 | Single service | Docker socket access — full §3.5 treatment, socket proxy |
+| Audiobookshelf | 5 | Single service + media mounts | Non-root user, `:ro` media |
+| BookStack | 5 | App + MariaDB | `APP_KEY` secret, MariaDB block reuse |
+| Plex | 5 | Single service | Host networking or published port trade-off, hardware transcode |
+| Firefly III | 5 | App + Postgres + cron | Scheduled job container, `APP_KEY` secret |
+| Linkwarden | 5 | App + Postgres | Next.js app with secrets by env, healthcheck chain |
+| Memos | 5 | Single service | Smallest-recipe example: non-root, read-only |
+| Excalidraw | 5 | Single service | Stateless service, strict read-only |
+| Duplicati | 5 | Single service | Backup tool with read access to other stacks' data |
+| cloudflared | 4 | Single service | Outbound-only tunnel — no published port at all |
+| Actual Budget | 4 | Single service | Non-root, data volume ownership |
+| FreshRSS | 4 | App + Postgres | Cron inside the container, Apache capabilities |
+
 ### Backlog (not counted in the 24)
 
 Maintained and popular; build one when a wave is done or a contributor offers it: Nginx Proxy

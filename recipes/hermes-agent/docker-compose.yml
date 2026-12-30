@@ -1,0 +1,104 @@
+# =============================================================================
+# RECIPE: Hermes Agent — Self-Hosted AI Agent Gateway
+# =============================================================================
+# Hermes Agent (Nous Research) as a long-running gateway: it connects to chat
+# platforms (Telegram, Discord, Slack and others) and runs an AI agent with
+# tools, memory and scheduled jobs.
+#
+# Read this before you deploy. An agent runtime is not like the other
+# recipes: it runs shell commands and browses the web on a model's
+# decision. Treat the container as the blast radius:
+#   - Mount only its own data directory. Never the Docker socket, your home
+#     directory or other stacks' data.
+#   - Its API keys live in the data directory (.env), written by the setup
+#     wizard — not in this file and not in Docker secrets. Back that
+#     directory up, and protect it like a password store.
+#   - Every published port below is bound to 127.0.0.1. Reach the web app
+#     through an SSH tunnel or a reverse proxy with sign-in.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#   - An API key for a model provider (asked for by the setup wizard)
+#
+# Usage:
+#   cd recipes/hermes-agent
+#   mkdir -p ${DATA_DIR:-/mnt/data}/hermes
+#   # 1. One-time setup wizard — writes config and keys to the data directory:
+#   docker compose run --rm hermes setup
+#   # 2. Start the gateway:
+#   docker compose up -d
+#   docker compose logs -f hermes
+#
+# The files in the data directory are owned by HERMES_UID:HERMES_GID
+# (default 10000). Set them to your own user to edit config from the host:
+#   HERMES_UID=$(id -u) HERMES_GID=$(id -g) docker compose up -d
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  hermes:
+    image: nousresearch/hermes-agent:v1.1.2
+    command: ["gateway", "run"]
+    # --- Security ---
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      # EXCEPTION: the image starts as root under s6-overlay, sets the
+      # hermes user to HERMES_UID, chowns the data directory, then runs each
+      # service as that user. The init needs these to do that, and KILL to
+      # stop services that run as another user (BEST-PRACTICES.md §3.2).
+      # Compensation: nothing else is added, no-new-privileges stays, and
+      # the agent itself runs as the non-root hermes user.
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - KILL
+      - SETGID
+      - SETUID
+    # EXCEPTION: writable root filesystem — the init rewrites /etc/passwd to
+    # remap the user, and the agent installs tools at runtime.
+    # Compensation: all state that matters is in the one data volume.
+    tmpfs:
+      - /tmp
+    shm_size: 1g                         # The agent's browser (Chromium) needs it
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/hermes:/opt/data
+    ports:
+      # OpenAI-compatible API server. Off until you set API_SERVER_ENABLED
+      # and an API_SERVER_KEY in the data directory's .env.
+      - "127.0.0.1:8642:8642"
+      # Web app, when enabled in config.yaml (webapp.enabled: true)
+      - "127.0.0.1:9120:9120"
+    environment:
+      - TZ=${TZ:-UTC}
+      - HERMES_UID=${HERMES_UID:-10000}
+      - HERMES_GID=${HERMES_GID:-10000}
+    mem_limit: 2g                        # Browser tool use needs the headroom
+    cpus: 2.0
+    pids_limit: 1000                     # The agent spawns tools and a browser
+    stop_grace_period: 30s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # The gateway runs under a supervisor inside the container, so "the
+      # container is up" does not mean the gateway is. Ask the CLI.
+      test: ["CMD", "hermes", "gateway", "status"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+    networks:
+      - agent
+
+networks:
+  agent:
+    driver: bridge
