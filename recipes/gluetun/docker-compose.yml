@@ -1,0 +1,148 @@
+# =============================================================================
+# RECIPE: gluetun + qBittorrent — A Client Routed Through a VPN Container
+# =============================================================================
+# The VPN sidecar pattern (BEST-PRACTICES.md §7.6): gluetun holds the VPN
+# tunnel and a firewall; qBittorrent has no network of its own and shares
+# gluetun's (`network_mode: service:gluetun`). If the tunnel drops, the
+# firewall blocks everything — the client cannot leak onto your own address.
+#
+# The same two lines route any other container through the tunnel. The *arr
+# recipes build on this one.
+#
+# Requirements:
+#   - Docker Engine 24+ on Linux (needs /dev/net/tun)
+#   - Docker Compose v2
+#   - A WireGuard account with a VPN provider gluetun supports, or your own
+#     WireGuard server (VPN_SERVICE_PROVIDER=custom)
+#
+# Usage:
+#   cd recipes/gluetun
+#   mkdir -p secrets
+#   # The WireGuard private key from your provider — one line, no quotes:
+#   nano secrets/wireguard_private_key.txt && chmod 600 secrets/wireguard_private_key.txt
+#   # qBittorrent runs as PUID:PGID (default 1000:1000) and must own its folders:
+#   mkdir -p ${DATA_DIR:-/mnt/data}/qbittorrent/config ${DATA_DIR:-/mnt/data}/downloads
+#   sudo chown -R 1000:1000 ${DATA_DIR:-/mnt/data}/qbittorrent ${DATA_DIR:-/mnt/data}/downloads
+#   VPN_SERVICE_PROVIDER=mullvad WIREGUARD_ADDRESSES=10.64.0.2/32 docker compose up -d
+#
+# Check the tunnel — this must print the VPN's address, not yours:
+#   docker compose exec gluetun wget -qO- https://ipinfo.io/ip
+#
+# Access:
+#   qBittorrent: http://<host-ip>:8080 — the first start prints a temporary
+#   password: docker compose logs qbittorrent
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # gluetun — VPN client, firewall (kill switch) and the shared network
+  # ---------------------------------------------------------------------------
+  gluetun:
+    image: qmcgaw/gluetun:v3.41.4
+    # --- Security ---
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      # EXCEPTION: gluetun creates the tunnel interface, routes and firewall
+      # rules. That is NET_ADMIN and nothing less.
+      # Compensation: every other capability dropped, no-new-privileges
+      # stays. WireGuard mode needs no more; OpenVPN mode does — see
+      # BEST-PRACTICES.md §3.2 before you switch.
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    # EXCEPTION: writable root filesystem — gluetun rewrites
+    # /etc/resolv.conf to force DNS through the tunnel.
+    secrets:
+      - wireguard_private_key
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/gluetun:/gluetun
+    ports:
+      # Ports of the containers that share this network are published HERE,
+      # not on those containers.
+      - "8080:8080"                      # qBittorrent web UI
+    environment:
+      - TZ=${TZ:-UTC}
+      - VPN_SERVICE_PROVIDER=${VPN_SERVICE_PROVIDER:-mullvad}
+      - VPN_TYPE=wireguard
+      # gluetun reads a setting from a file when the name ends _SECRETFILE
+      - WIREGUARD_PRIVATE_KEY_SECRETFILE=/run/secrets/wireguard_private_key
+      - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES:-10.64.0.2/32}
+      - SERVER_COUNTRIES=${SERVER_COUNTRIES:-}
+      # Only for VPN_SERVICE_PROVIDER=custom (your own WireGuard server):
+      - WIREGUARD_ENDPOINT_IP=${WIREGUARD_ENDPOINT_IP:-}
+      - WIREGUARD_ENDPOINT_PORT=${WIREGUARD_ENDPOINT_PORT:-}
+      - WIREGUARD_PUBLIC_KEY=${WIREGUARD_PUBLIC_KEY:-}
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 150
+    stop_grace_period: 15s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # The image ships this check: it passes only while the tunnel carries
+      # traffic. Stated here so the timing is explicit.
+      test: ["CMD", "/gluetun-entrypoint", "healthcheck"]
+      interval: 15s
+      timeout: 10s
+      retries: 4
+      start_period: 30s
+    networks:
+      - vpn
+
+  # ---------------------------------------------------------------------------
+  # qBittorrent — no network of its own; all traffic leaves through gluetun
+  # ---------------------------------------------------------------------------
+  qbittorrent:
+    image: qbittorrentofficial/qbittorrent-nox:5.3.2-1
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # The kill switch: this container uses gluetun's network stack. It has
+    # no `networks:` and no `ports:` — see gluetun above.
+    network_mode: "service:gluetun"
+    user: "${PUID:-1000}:${PGID:-1000}"  # Non-root — owns config and downloads
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/qbittorrent/config:/config
+      - ${DATA_DIR:-/mnt/data}/downloads:/downloads
+    environment:
+      - TZ=${TZ:-UTC}
+      - QBT_LEGAL_NOTICE=confirm         # You accept qBittorrent's legal notice
+      - QBT_WEBUI_PORT=8080
+      - QBT_TORRENTING_PORT=6881
+    mem_limit: 1g
+    cpus: 2.0
+    pids_limit: 300
+    stop_grace_period: 60s               # Time to write resume data
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:8080"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      gluetun:
+        condition: service_healthy       # No tunnel, no client
+
+networks:
+  vpn:
+    driver: bridge
+
+secrets:
+  wireguard_private_key:
+    file: ./secrets/wireguard_private_key.txt

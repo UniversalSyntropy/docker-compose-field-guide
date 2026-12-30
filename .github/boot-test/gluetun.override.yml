@@ -1,0 +1,14 @@
+# CI-only override for the gluetun boot test.
+# gluetun is healthy only when a real tunnel carries traffic. CI has no VPN
+# account, so gluetun-vpn-server.sh starts a throwaway WireGuard server on
+# the network below and points gluetun at it (VPN_SERVICE_PROVIDER=custom).
+# The recipe itself boots unchanged.
+services:
+  gluetun:
+    networks:
+      - vpn
+      - vpn-test
+
+networks:
+  vpn-test:
+    external: true
