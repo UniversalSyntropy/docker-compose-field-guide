@@ -227,6 +227,8 @@ A topical index covering every concept across all documents in this repo. Use th
 - AdGuard Home (DNS filtering) — [recipes/adguard-home/docker-compose.yml](../recipes/adguard-home/docker-compose.yml)
 - Paperless-ngx (document management) — [recipes/paperless-ngx/docker-compose.yml](../recipes/paperless-ngx/docker-compose.yml)
 - Ollama + Open WebUI (local LLMs) — [recipes/ollama/docker-compose.yml](../recipes/ollama/docker-compose.yml)
+- Immich (photo and video backup) — [recipes/immich/docker-compose.yml](../recipes/immich/docker-compose.yml)
+- The *arr suite (Prowlarr, Sonarr, Radarr, Seerr) — [recipes/arr/docker-compose.yml](../recipes/arr/docker-compose.yml)
 
 ## Quickstart Stack & MCP Server
 

@@ -77,6 +77,7 @@ cleanup() {
   fi
   for secret_path in "${created_secrets[@]+"${created_secrets[@]}"}"; do
     rm -f "$secret_path"
+    rmdir "$(dirname "$secret_path")" 2>/dev/null || true   # only if now empty
   done
   rm -rf "$work_dir" 2>/dev/null || true
   rmdir "${repo_root}/.boot-test" 2>/dev/null || true

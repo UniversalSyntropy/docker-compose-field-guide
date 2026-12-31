@@ -325,7 +325,9 @@ The [annotated template](docker-compose.yml) is a copy-paste starting point.
 │   ├── jellyfin/docker-compose.yml        ← Jellyfin media server
 │   ├── adguard-home/docker-compose.yml    ← AdGuard Home DNS filtering
 │   ├── paperless-ngx/docker-compose.yml   ← Paperless-ngx + Valkey + PostgreSQL
-│   └── ollama/docker-compose.yml          ← Ollama + Open WebUI (local LLMs)
+│   ├── ollama/docker-compose.yml          ← Ollama + Open WebUI (local LLMs)
+│   ├── immich/docker-compose.yml          ← Immich photo library (4 services)
+│   └── arr/docker-compose.yml             ← Prowlarr, Sonarr, Radarr and Seerr
 ├── docs/
 │   ├── BEST-PRACTICES.md                  ← Best practices (21 sections)
 │   ├── DOCKER-BASICS.md                   ← New to Docker? Start here

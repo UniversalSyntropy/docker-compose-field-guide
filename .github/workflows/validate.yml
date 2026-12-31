@@ -116,6 +116,10 @@ jobs:
             file: recipes/paperless-ngx/docker-compose.yml
           - name: ollama
             file: recipes/ollama/docker-compose.yml
+          - name: immich
+            file: recipes/immich/docker-compose.yml
+          - name: arr
+            file: recipes/arr/docker-compose.yml
           - name: nextcloud
             file: recipes/nextcloud/docker-compose.yml
           - name: pihole
