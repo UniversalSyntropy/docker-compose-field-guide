@@ -1,0 +1,122 @@
+# =============================================================================
+# RECIPE: Beszel — Lightweight Server Monitoring
+# =============================================================================
+# Beszel is a small monitoring stack: a hub (web UI, history, alerts) and an
+# agent on each machine you watch. It shows CPU, memory, disk, network and
+# per-container usage. It is far lighter than the Prometheus and Grafana
+# stack in monitoring/ — pick that one when you need custom metrics and
+# dashboards, this one when you want an overview with no tuning.
+#
+# The agent is behind a Compose profile, because it needs a key that the
+# hub only gives you after the hub runs. So the start has two steps.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#
+# Usage:
+#   cd recipes/beszel
+#   # 1. Start the hub (it runs as PUID:PGID and must own its data):
+#   mkdir -p ${DATA_DIR:-/mnt/data}/beszel/hub
+#   sudo chown 1000:1000 ${DATA_DIR:-/mnt/data}/beszel/hub
+#   docker compose up -d
+#   # 2. Open http://<host-ip>:8090, create the admin account, click
+#   #    "Add system" and copy the public key it shows.
+#   # 3. Start the agent on this host with that key:
+#   BESZEL_KEY="ssh-ed25519 AAAA..." docker compose --profile agent up -d
+#   #    In the hub's "Add system" form use host `host.docker.internal`,
+#   #    port 45876.
+#
+# To watch another machine, run only the agent service there.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Hub — web UI, history and alerts (port 8090)
+  # ---------------------------------------------------------------------------
+  beszel:
+    image: henrygd/beszel:0.22.0
+    <<: *default-security
+    user: "${PUID:-1000}:${PGID:-1000}"  # Non-root — owns the data directory
+    read_only: true                      # Writes only to /beszel_data
+    tmpfs:
+      - /tmp
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/beszel/hub:/beszel_data
+    ports:
+      - "8090:8090"
+    extra_hosts:
+      # Lets the hub reach an agent that uses host networking on this machine
+      - "host.docker.internal:host-gateway"
+    environment:
+      - TZ=${TZ:-UTC}
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 150
+    stop_grace_period: 15s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # Gotcha: the image holds one binary and no shell, curl or wget.
+      # The binary has its own health command.
+      test: ["CMD", "/beszel", "health", "--url", "http://127.0.0.1:8090"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    networks:
+      - monitoring
+
+  # ---------------------------------------------------------------------------
+  # Agent — reports this host's metrics to a hub. Start with --profile agent.
+  # ---------------------------------------------------------------------------
+  beszel-agent:
+    image: henrygd/beszel-agent:0.22.0
+    profiles: ["agent"]
+    <<: *default-security
+    read_only: true
+    # EXCEPTION: host networking, so the agent reports the host's own
+    # network counters and not the container's.
+    # Compensation: capabilities dropped, read-only root filesystem, and the
+    # agent only answers a hub that holds the matching key.
+    network_mode: host
+    volumes:
+      # EXCEPTION: Docker socket, for per-container CPU and memory figures.
+      # It gives root-equivalent host access. Compensation: mounted
+      # read-only; the agent only reads stats. Leave the line out and you
+      # lose container figures only (BEST-PRACTICES.md §3.5).
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      - TZ=${TZ:-UTC}
+      - LISTEN=45876
+      # A public key, not a secret: it says which hub may connect
+      - KEY=${BESZEL_KEY:-}
+    mem_limit: 64m
+    cpus: 0.5
+    pids_limit: 100
+    stop_grace_period: 10s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "/agent", "health"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+networks:
+  monitoring:
+    driver: bridge

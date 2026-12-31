@@ -1,0 +1,88 @@
+# =============================================================================
+# RECIPE: Syncthing — Continuous File Sync Between Your Devices
+# =============================================================================
+# A hardened Syncthing node: it keeps folders in sync between your own
+# devices, peer to peer, with no cloud account. Run it on a server that is
+# always on and it becomes the hub the laptops and phones sync with.
+#
+# Runs as a non-root user with a read-only root filesystem and no
+# capabilities.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#
+# Usage:
+#   cd recipes/syncthing
+#   # Syncthing runs as PUID:PGID (default 1000:1000) and must own its data:
+#   mkdir -p ${DATA_DIR:-/mnt/data}/syncthing
+#   sudo chown 1000:1000 ${DATA_DIR:-/mnt/data}/syncthing
+#   docker compose up -d
+#
+# Access:
+#   Web UI: http://127.0.0.1:8384 on the host — it is published on localhost
+#   only, because a new Syncthing has NO password. From another machine use
+#   an SSH tunnel:  ssh -L 8384:127.0.0.1:8384 <host>
+#   Set a GUI user and password first (Actions > Settings > GUI). After that
+#   you may change the port line below to "8384:8384" for LAN access.
+#
+# Gotcha (devices on the LAN do not find each other): local discovery uses
+# broadcast, which does not cross a Docker bridge network. Devices still
+# connect through global discovery and relays, which is slower. For direct
+# LAN speed, add the server's address by hand on each device
+# (tcp://<host-ip>:22000), or run this service with `network_mode: host`.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+
+  syncthing:
+    image: syncthing/syncthing:2.2.0
+    <<: *default-security
+    hostname: syncthing-server           # The device name other devices see
+    user: "${PUID:-1000}:${PGID:-1000}"  # Non-root — owns the data directory
+    read_only: true                      # Writes only to /var/syncthing
+    tmpfs:
+      - /tmp
+    volumes:
+      # Config, keys and the default sync folder. The keys are this device's
+      # identity — back up the config folder inside it.
+      - ${DATA_DIR:-/mnt/data}/syncthing:/var/syncthing
+    ports:
+      - "127.0.0.1:8384:8384"            # Web UI — localhost only until a password is set
+      - "22000:22000/tcp"                # Sync
+      - "22000:22000/udp"                # Sync (QUIC)
+      - "21027:21027/udp"                # Local discovery
+    environment:
+      - TZ=${TZ:-UTC}
+    mem_limit: 512m                      # Large folders need more while scanning
+    cpus: 2.0
+    pids_limit: 200
+    stop_grace_period: 30s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # The image ships a check on this endpoint; stated here so the timing
+      # is explicit
+      test: ["CMD", "curl", "--fail", "--silent", "--insecure", "--location", "--max-time", "5", "--output", "/dev/null", "http://127.0.0.1:8384/rest/noauth/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - sync
+
+networks:
+  sync:
+    driver: bridge

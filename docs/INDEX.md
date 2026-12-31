@@ -229,6 +229,9 @@ A topical index covering every concept across all documents in this repo. Use th
 - Ollama + Open WebUI (local LLMs) — [recipes/ollama/docker-compose.yml](../recipes/ollama/docker-compose.yml)
 - Immich (photo and video backup) — [recipes/immich/docker-compose.yml](../recipes/immich/docker-compose.yml)
 - The *arr suite (Prowlarr, Sonarr, Radarr, Seerr) — [recipes/arr/docker-compose.yml](../recipes/arr/docker-compose.yml)
+- Syncthing (file sync) — [recipes/syncthing/docker-compose.yml](../recipes/syncthing/docker-compose.yml)
+- Beszel (lightweight monitoring) — [recipes/beszel/docker-compose.yml](../recipes/beszel/docker-compose.yml)
+- Stirling-PDF (PDF toolbox) — [recipes/stirling-pdf/docker-compose.yml](../recipes/stirling-pdf/docker-compose.yml)
 
 ## Quickstart Stack & MCP Server
 

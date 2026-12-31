@@ -327,7 +327,10 @@ The [annotated template](docker-compose.yml) is a copy-paste starting point.
 │   ├── paperless-ngx/docker-compose.yml   ← Paperless-ngx + Valkey + PostgreSQL
 │   ├── ollama/docker-compose.yml          ← Ollama + Open WebUI (local LLMs)
 │   ├── immich/docker-compose.yml          ← Immich photo library (4 services)
-│   └── arr/docker-compose.yml             ← Prowlarr, Sonarr, Radarr and Seerr
+│   ├── arr/docker-compose.yml             ← Prowlarr, Sonarr, Radarr and Seerr
+│   ├── syncthing/docker-compose.yml       ← Syncthing file sync
+│   ├── beszel/docker-compose.yml          ← Beszel monitoring (hub + agent)
+│   └── stirling-pdf/docker-compose.yml    ← Stirling-PDF toolbox
 ├── docs/
 │   ├── BEST-PRACTICES.md                  ← Best practices (21 sections)
 │   ├── DOCKER-BASICS.md                   ← New to Docker? Start here
