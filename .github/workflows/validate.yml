@@ -146,21 +146,6 @@ jobs:
         if: matrix.name == 'gluetun'
         run: .github/boot-test/gluetun-vpn-server.sh
 
-      - name: TEMP probe — Hermes status output while the gateway runs
-        if: matrix.name == 'hermes-agent'
-        run: |
-          set +e
-          docker run -d --name hprobe nousresearch/hermes-agent:v1.1.2 gateway run
-          sleep 75
-          docker exec hprobe hermes gateway status; echo "PROBE running rc=$?"
-          docker exec hprobe sh -c 'ls /run/service /run/s6-rc/servicedirs 2>/dev/null | head -30'; echo "PROBE s6 dirs"
-          docker exec hprobe sh -c 'ps -eo pid,user,args 2>/dev/null | grep -i -E "hermes|gateway" | grep -v grep | cut -c1-150 | head -12'; echo "PROBE ps"
-          docker exec hprobe sh -c 'command -v curl wget python3 s6-svstat pgrep'; echo "PROBE tools"
-          docker exec hprobe sh -c 'python3 -c "import urllib.request;print(urllib.request.urlopen(\"http://127.0.0.1:8642/health\",timeout=5).status)"'; echo "PROBE health-endpoint rc=$?"
-          docker logs hprobe 2>&1 | tail -25 | cut -c1-200; echo "PROBE logs"
-          docker rm -f hprobe >/dev/null
-          exit 0
-
       - name: Boot the stack and wait for healthy
         env:
           BOOT_TEST_OVERRIDE: ${{ matrix.override }}

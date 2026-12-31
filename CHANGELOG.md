@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Hermes Agent recipe: the health check called `hermes gateway status`, which exits 0 even when
+  the gateway is down. It now calls the gateway's health endpoint. Found by a probe in CI
 - Dependabot: the placeholder image `your-app` is ignored (its lookup failed every run); the
   `/recipes` entry is removed because Dependabot does not find `recipes/<name>.yml` files —
   recipe pins currently get the CVE scan only
