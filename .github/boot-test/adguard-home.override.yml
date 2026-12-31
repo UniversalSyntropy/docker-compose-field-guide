@@ -1,0 +1,10 @@
+# CI-only override for the AdGuard Home boot test.
+# GitHub runners run systemd-resolved on port 53, so the recipe's DNS ports
+# cannot bind there. Remap them; everything else boots as shipped.
+services:
+  adguard-home:
+    ports: !override
+      - "5354:53/tcp"
+      - "5354:53/udp"
+      - "3000:3000/tcp"
+      - "8083:80/tcp"

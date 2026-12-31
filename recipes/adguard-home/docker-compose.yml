@@ -1,0 +1,94 @@
+# =============================================================================
+# RECIPE: AdGuard Home — Network-Wide DNS Filtering
+# =============================================================================
+# A hardened AdGuard Home deployment: a DNS server that blocks ad and
+# tracker domains for every device on the network.
+#
+# AdGuard Home or Pi-hole? Both are in this repo and do the same job. Run
+# one. AdGuard Home has encrypted DNS (DoH, DoT) built in and is one small
+# binary; Pi-hole has the larger community and more list tooling.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#   - Port 53 free on the host — see the gotcha below
+#
+# Gotcha (port 53 already in use): on Ubuntu and Debian, systemd-resolved
+# listens on port 53 and the container fails with "address already in use".
+# Free the port first:
+#   sudo mkdir -p /etc/systemd/resolved.conf.d
+#   printf '[Resolve]\nDNSStubListener=no\n' | sudo tee /etc/systemd/resolved.conf.d/no-stub.conf
+#   sudo systemctl restart systemd-resolved
+# See TROUBLESHOOTING.md §1.5 (port conflicts).
+#
+# Usage:
+#   cd recipes/adguard-home
+#   docker compose config --quiet
+#   docker compose up -d
+#
+# Access:
+#   First start: http://<host-ip>:3000 runs the setup wizard. In the wizard,
+#   keep the admin interface on port 80 — it is published as 8083 below.
+#   After setup: http://<host-ip>:8083
+#   DNS: <host-ip>:53 — point your router's DHCP DNS setting here.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  adguard-home:
+    image: adguard/adguardhome:v1.0.3
+    # --- Security ---
+    # Cannot use a shared security anchor: one capability is added back, and
+    # YAML anchors don't merge lists (BEST-PRACTICES.md §1.2).
+    security_opt:
+      - no-new-privileges:true           # CIS 5.25
+    cap_drop:
+      - ALL                              # CIS 5.3
+    cap_add:
+      # EXCEPTION: a DNS server binds to port 53, and the UI to port 80
+      # (both privileged).
+      # Compensation: all other capabilities dropped, read-only root
+      # filesystem. The built-in DHCP server would need NET_ADMIN and host
+      # networking — not enabled here; leave DHCP on your router.
+      - NET_BIND_SERVICE
+    read_only: true                      # Writes only to its two volumes
+    tmpfs:
+      - /tmp
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/adguard-home/conf:/opt/adguardhome/conf
+      - ${DATA_DIR:-/mnt/data}/adguard-home/work:/opt/adguardhome/work
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+      - "3000:3000/tcp"                  # Setup wizard — first start only
+      - "8083:80/tcp"                    # Admin UI after setup
+    environment:
+      - TZ=${TZ:-UTC}
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 150
+    stop_grace_period: 15s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # Before setup the wizard answers on 3000; after setup the UI answers
+      # on 80. Either one means the server is up.
+      test:
+        - CMD-SHELL
+        - wget --quiet --tries=1 --spider http://127.0.0.1:3000 || wget --quiet --tries=1 --spider http://127.0.0.1:80
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - dns
+
+networks:
+  dns:
+    driver: bridge

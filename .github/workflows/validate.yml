@@ -107,6 +107,11 @@ jobs:
           - name: traefik
             file: recipes/traefik/docker-compose.yml
             override: .github/boot-test/traefik.override.yml
+          - name: jellyfin
+            file: recipes/jellyfin/docker-compose.yml
+          - name: adguard-home
+            file: recipes/adguard-home/docker-compose.yml
+            override: .github/boot-test/adguard-home.override.yml
           - name: nextcloud
             file: recipes/nextcloud/docker-compose.yml
           - name: pihole
