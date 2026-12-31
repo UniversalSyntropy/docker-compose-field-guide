@@ -1,0 +1,5 @@
+# TEMP: debug logging to find the startup check that fails
+services:
+  authelia:
+    environment:
+      - AUTHELIA_LOG_LEVEL=debug
