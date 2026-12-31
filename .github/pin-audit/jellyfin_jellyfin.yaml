@@ -17,8 +17,8 @@ vulnerabilities:
     statement: "Accepted 2026-12-31. 10.11.11 was the newest tag at that date; the fix is in a Debian package the image has not been rebuilt with. Re-check at expiry or at the next release."
     expired_at: 2027-03-31
   - id: CVE-2026-70188
-    statement: "Accepted 2026-12-31. In the bundled ASP.NET Core runtime; 10.11.11 was the newest tag at that date and ships runtime 9.0.16. This one is in the web server Jellyfin exposes: keep Jellyfin LAN-only or behind a reverse proxy until a release ships 9.0.21 or newer. Re-check at every Jellyfin release."
+    statement: "Accepted 2026-12-31. In the bundled ASP.NET Core runtime (9.0.16), which serves the web UI. 10.11.11 was the newest tag. Keep Jellyfin LAN-only until a release ships 9.0.21 or newer. Re-check at every release."
     expired_at: 2027-01-31
   - id: CVE-2026-88092
-    statement: "Accepted 2026-12-31. In the bundled ASP.NET Core runtime; 10.11.11 was the newest tag at that date and ships runtime 9.0.16. This one is in the web server Jellyfin exposes: keep Jellyfin LAN-only or behind a reverse proxy until a release ships 9.0.21 or newer. Re-check at every Jellyfin release."
+    statement: "Accepted 2026-12-31. In the bundled ASP.NET Core runtime (9.0.16), which serves the web UI. 10.11.11 was the newest tag. Keep Jellyfin LAN-only until a release ships 9.0.21 or newer. Re-check at every release."
     expired_at: 2027-01-31
