@@ -1,0 +1,211 @@
+# =============================================================================
+# RECIPE: Immich — Photo and Video Backup with Search
+# =============================================================================
+# A hardened Immich deployment: a self-hosted photo library with phone
+# backup, face and object search. Four services: the server, a machine
+# learning service, Valkey and PostgreSQL (with the vector extension Immich
+# needs).
+#
+# Immich moves fast and its database image is its own. Before any version
+# bump, read the release notes — breaking changes are announced there — and
+# take the versions from Immich's own docker-compose.yml for that release:
+#   https://github.com/immich-app/immich/releases
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#   - RAM: 4 GB at least. The machine learning service uses about 2 GB
+#
+# Usage:
+#   cd recipes/immich
+#   mkdir -p secrets
+#   openssl rand -hex 24 > secrets/immich_db_password.txt
+#   docker compose config --quiet
+#   docker compose up -d
+#
+# Access:
+#   Web UI: http://<host-ip>:2283 — the first account you create is the admin.
+#   Phone app: the same address as the server URL.
+#
+# Your photos are in ${DATA_DIR}/immich/library. That directory and the
+# database are the backup set (BEST-PRACTICES.md §13) — one is useless
+# without the other.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Immich server — web UI, API and background jobs
+  # ---------------------------------------------------------------------------
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:v4.0.1
+    <<: *default-security
+    # EXCEPTION: writable root filesystem — the server writes caches outside
+    # its data volume. Compensation: capabilities dropped, no-new-privileges.
+    tmpfs:
+      - /tmp
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/immich/library:/data
+      - /etc/localtime:/etc/localtime:ro
+    secrets:
+      - immich_db_password
+    ports:
+      - "2283:2283"
+    environment:
+      - TZ=${TZ:-UTC}
+      - DB_HOSTNAME=immich-db
+      - DB_DATABASE_NAME=immich
+      - DB_USERNAME=immich
+      # Immich reads the password from a file when the name ends _FILE
+      - DB_PASSWORD_FILE=/run/secrets/immich_db_password
+      - REDIS_HOSTNAME=immich-valkey
+      - IMMICH_MACHINE_LEARNING_URL=http://immich-machine-learning:3003
+    # Video transcoding and thumbnails can use every core you give them
+    mem_limit: 2g
+    cpus: 4.0
+    pids_limit: 500
+    stop_grace_period: 30s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # The image ships this command; stated here so the timing is explicit
+      test: ["CMD", "immich-healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s                  # First start runs database migrations
+    depends_on:
+      immich-db:
+        condition: service_healthy
+      immich-valkey:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+
+  # ---------------------------------------------------------------------------
+  # Machine learning — face recognition and search embeddings
+  # ---------------------------------------------------------------------------
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:v4.0.1
+    <<: *default-security
+    # EXCEPTION: writable root filesystem — model libraries write caches
+    # outside /cache. Compensation: capabilities dropped, no published port.
+    tmpfs:
+      - /tmp
+    volumes:
+      # Downloaded models — safe to delete, they download again
+      - ${DATA_DIR:-/mnt/data}/immich/model-cache:/cache
+    environment:
+      - TZ=${TZ:-UTC}
+    # The models stay in memory. A low limit ends in an OOM kill mid-job.
+    mem_limit: 4g
+    cpus: 4.0
+    pids_limit: 300
+    stop_grace_period: 15s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "python3", "healthcheck.py"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      # Not internal: the service downloads its models on first use
+      - frontend
+
+  # ---------------------------------------------------------------------------
+  # Valkey — job queue
+  # ---------------------------------------------------------------------------
+  immich-valkey:
+    image: valkey/valkey:9.2.2-alpine
+    <<: *default-security
+    # EXCEPTION: the entrypoint starts as root, chowns /data, then drops to
+    # the valkey user — it needs these three capabilities to do that.
+    # Compensation: everything else stays dropped, read-only root filesystem.
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/immich/valkey:/data
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 100
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - backend
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL with VectorChord — Immich's own database image
+  # ---------------------------------------------------------------------------
+  immich-db:
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
+    <<: *default-security
+    # EXCEPTION: the entrypoint starts as root, takes ownership of the data
+    # directory, then drops to the postgres user (BEST-PRACTICES.md §3.2).
+    # Compensation: only these five are added back, no-new-privileges stays,
+    # backend-only network, no published port.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    shm_size: 128mb                      # Postgres shared memory; Docker's default is 64 MB
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/immich/postgres:/var/lib/postgresql
+    secrets:
+      - immich_db_password
+    environment:
+      - POSTGRES_DB=immich
+      - POSTGRES_USER=immich
+      - POSTGRES_PASSWORD_FILE=/run/secrets/immich_db_password
+      - POSTGRES_INITDB_ARGS=--data-checksums
+    mem_limit: 1g
+    cpus: 2.0
+    pids_limit: 200
+    stop_grace_period: 30s               # Time to flush WAL on shutdown
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U immich -d immich"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - backend
+
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: true                       # No route out: queue and database stay private
+
+secrets:
+  immich_db_password:
+    file: ./secrets/immich_db_password.txt

@@ -1,0 +1,9 @@
+# Pin audit accept list for ghcr.io/seerr-team/seerr
+# Read by scripts/pin-audit.sh. Each entry has a reason and an expiry date;
+# after that date the finding fails the audit again and must be re-checked.
+# Accept a finding only when the pinned tag is the newest one and upstream
+# has not shipped a fix.
+vulnerabilities:
+  - id: CVE-2026-137199
+    statement: "Accepted 2026-12-31. In the bundled Node package cross-spawn 7.0.6; the advisory is a command injection on Windows, and the image is Linux. v3.5.2 was the newest release at that date. Re-check at the next release."
+    expired_at: 2027-03-31

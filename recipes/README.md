@@ -25,6 +25,8 @@ inline where an application requires them.
 | [adguard-home](adguard-home/docker-compose.yml) | AdGuard Home DNS filtering | `NET_BIND_SERVICE` (ports 53 and 80) |
 | [paperless-ngx](paperless-ngx/docker-compose.yml) | Paperless-ngx + Valkey + PostgreSQL | Entrypoint capabilities + `KILL` (s6 init), writable root filesystem |
 | [ollama](ollama/docker-compose.yml) | Ollama model server + Open WebUI | Writable root filesystem (Open WebUI) |
+| [immich](immich/docker-compose.yml) | Immich photo library + ML + Valkey + PostgreSQL | Entrypoint capabilities (database, Valkey), writable root filesystem |
+| [arr](arr/docker-compose.yml) | Prowlarr, Sonarr, Radarr and Seerr | Entrypoint capabilities + `KILL` (s6 init), writable root filesystem |
 
 ---
 

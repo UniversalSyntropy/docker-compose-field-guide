@@ -67,6 +67,8 @@
   Home (the second DNS filter, compared with Pi-hole)
 - **Recipes (wave 2):** Paperless-ngx with Valkey and PostgreSQL, and Ollama with Open WebUI
   (model API on localhost only, telemetry off)
+- **Recipes (wave 2):** Immich (server, machine learning, Valkey and its own PostgreSQL image)
+  and the *arr suite (Prowlarr, Sonarr, Radarr, Seerr) with one shared data root
 - `scripts/boot-test.sh` prints each container's healthcheck output when a boot fails, and
   generates 64-character throwaway secrets
 - **Skills and a command line tool** — a second, lower-token route beside the MCP server.

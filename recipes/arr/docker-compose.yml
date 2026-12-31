@@ -1,0 +1,181 @@
+# =============================================================================
+# RECIPE: The *arr Suite — Prowlarr, Sonarr, Radarr and Seerr
+# =============================================================================
+# Media automation: Prowlarr manages indexers, Sonarr handles series, Radarr
+# handles films, and Seerr is the request page for your household.
+#
+# This recipe has no download client. Run recipes/gluetun beside it: the
+# client there is routed through a VPN, and these apps are not — they only
+# talk to indexers and to the client. To connect the two stacks, see
+# "Connect a download client" below.
+#
+# One data root, on purpose. Every app mounts the same ${DATA_DIR}/media as
+# /data, so a finished download can be moved into the library as an instant
+# rename (a hardlink) and not a slow copy. Separate mounts for downloads
+# and library break that.
+#   ${DATA_DIR}/media/downloads   <- the download client writes here
+#   ${DATA_DIR}/media/series      <- Sonarr's library
+#   ${DATA_DIR}/media/films       <- Radarr's library
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#
+# Usage:
+#   cd recipes/arr
+#   docker compose config --quiet
+#   docker compose up -d
+#
+# Access (each first visit asks you to set a login):
+#   Prowlarr: http://<host-ip>:9696     Sonarr: http://<host-ip>:8989
+#   Radarr:   http://<host-ip>:7878     Seerr:  http://<host-ip>:5055
+#
+# Connect a download client: in recipes/gluetun, add the `arr` network to
+# the gluetun service as an external network (name: arr). Then in Sonarr
+# and Radarr the client's host is `gluetun`, port 8080, and its download
+# folder must also be ${DATA_DIR}/media/downloads mounted as /data/downloads.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# The three LinuxServer.io images share one shape. They start as root under
+# s6-overlay, chown /config, then run the app as PUID:PGID.
+# EXCEPTION: the init needs these capabilities to do that, and KILL to stop
+# the app it runs as another user (BEST-PRACTICES.md §3.2).
+# Compensation: nothing else is added, no-new-privileges stays, and each app
+# itself runs non-root.
+x-lsio: &lsio
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    - KILL
+    - SETGID
+    - SETUID
+  # EXCEPTION: writable root filesystem — s6-overlay writes to / at start
+  tmpfs:
+    - /tmp
+  mem_limit: 512m
+  cpus: 1.0
+  pids_limit: 300
+  stop_grace_period: 30s
+  restart: unless-stopped
+  logging: *default-logging
+  networks:
+    - arr
+
+x-lsio-env: &lsio-env
+  TZ: ${TZ:-UTC}
+  PUID: ${PUID:-1000}                    # Owner of config and media on the host
+  PGID: ${PGID:-1000}
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Prowlarr — indexer manager; pushes indexers to Sonarr and Radarr
+  # ---------------------------------------------------------------------------
+  prowlarr:
+    image: linuxserver/prowlarr:3.2.1
+    <<: *lsio
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/arr/prowlarr:/config
+    ports:
+      - "9696:9696"
+    environment: *lsio-env
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1:9696/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 45s
+
+  # ---------------------------------------------------------------------------
+  # Sonarr — series
+  # ---------------------------------------------------------------------------
+  sonarr:
+    image: linuxserver/sonarr:4.0.20
+    <<: *lsio
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/arr/sonarr:/config
+      - ${DATA_DIR:-/mnt/data}/media:/data
+    ports:
+      - "8989:8989"
+    environment: *lsio-env
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1:8989/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 45s
+
+  # ---------------------------------------------------------------------------
+  # Radarr — films
+  # ---------------------------------------------------------------------------
+  radarr:
+    image: linuxserver/radarr:7.1.2
+    <<: *lsio
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/arr/radarr:/config
+      - ${DATA_DIR:-/mnt/data}/media:/data
+    ports:
+      - "7878:7878"
+    environment: *lsio-env
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1:7878/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 45s
+
+  # ---------------------------------------------------------------------------
+  # Seerr — request page (the merged Jellyseerr and Overseerr)
+  # ---------------------------------------------------------------------------
+  seerr:
+    image: ghcr.io/seerr-team/seerr:v3.5.2
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # The image runs as the non-root user `node` (UID 1000) by default — no
+    # capabilities and no exception needed
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/arr/seerr:/app/config
+    ports:
+      - "5055:5055"
+    environment:
+      - TZ=${TZ:-UTC}
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 300
+    stop_grace_period: 15s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # Gotcha: no curl or wget in the image. Node is always there.
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:5055/api/v1/status').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 45s
+    networks:
+      - arr
+
+networks:
+  arr:
+    name: arr                            # Fixed name so recipes/gluetun can join
+    driver: bridge
