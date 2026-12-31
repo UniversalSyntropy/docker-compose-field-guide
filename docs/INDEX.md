@@ -225,6 +225,7 @@ A topical index covering every concept across all documents in this repo. Use th
 - gluetun + qBittorrent (VPN sidecar) — [recipes/gluetun/docker-compose.yml](../recipes/gluetun/docker-compose.yml)
 - Jellyfin (media server) — [recipes/jellyfin/docker-compose.yml](../recipes/jellyfin/docker-compose.yml)
 - AdGuard Home (DNS filtering) — [recipes/adguard-home/docker-compose.yml](../recipes/adguard-home/docker-compose.yml)
+- Authelia (single sign-on) — [recipes/authelia/docker-compose.yml](../recipes/authelia/docker-compose.yml)
 - Paperless-ngx (document management) — [recipes/paperless-ngx/docker-compose.yml](../recipes/paperless-ngx/docker-compose.yml)
 - Ollama + Open WebUI (local LLMs) — [recipes/ollama/docker-compose.yml](../recipes/ollama/docker-compose.yml)
 - Immich (photo and video backup) — [recipes/immich/docker-compose.yml](../recipes/immich/docker-compose.yml)

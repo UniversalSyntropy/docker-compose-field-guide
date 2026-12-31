@@ -65,6 +65,8 @@
   CI starts a throwaway WireGuard server, so the tunnel is boot-tested for real
 - **Recipes (wave 2):** Jellyfin (non-root, read-only, media mounted read-only) and AdGuard
   Home (the second DNS filter, compared with Pi-hole)
+- **Recipes (wave 2):** Authelia single sign-on, with a config file and a disabled example user
+  whose password hash nobody can use
 - **Recipes (wave 2):** Paperless-ngx with Valkey and PostgreSQL, and Ollama with Open WebUI
   (model API on localhost only, telemetry off)
 - **Recipes (wave 2):** Immich (server, machine learning, Valkey and its own PostgreSQL image)
