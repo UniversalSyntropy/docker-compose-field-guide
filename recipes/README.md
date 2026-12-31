@@ -21,6 +21,8 @@ inline where an application requires them.
 | [home-assistant](home-assistant/docker-compose.yml) | Home Assistant + Music Assistant | Host networking (device discovery), writable root filesystem |
 | [hermes-agent](hermes-agent/docker-compose.yml) | Hermes Agent AI gateway | Entrypoint capabilities + `KILL` (s6 init), writable root filesystem |
 | [gluetun](gluetun/docker-compose.yml) | gluetun VPN client + qBittorrent routed through it | `NET_ADMIN` (tunnel and firewall), writable root filesystem |
+| [jellyfin](jellyfin/docker-compose.yml) | Jellyfin media server | None — every default applies |
+| [adguard-home](adguard-home/docker-compose.yml) | AdGuard Home DNS filtering | `NET_BIND_SERVICE` (ports 53 and 80) |
 
 ---
 

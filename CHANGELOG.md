@@ -63,7 +63,10 @@
   needs (own data directory only, localhost-bound ports)
 - **Recipes (wave 1):** gluetun with qBittorrent — the VPN sidecar pattern with a kill switch.
   CI starts a throwaway WireGuard server, so the tunnel is boot-tested for real
-- `scripts/boot-test.sh` prints each container's healthcheck output when a boot fails
+- **Recipes (wave 2):** Jellyfin (non-root, read-only, media mounted read-only) and AdGuard
+  Home (the second DNS filter, compared with Pi-hole)
+- `scripts/boot-test.sh` prints each container's healthcheck output when a boot fails, and
+  generates 64-character throwaway secrets
 - **Skills and a command line tool** — a second, lower-token route beside the MCP server.
   `mcp-server/fieldguide.py` reads the guide by section (`toc`, `section`, `search`), lists
   recipes and runs the linter. Three skills in `.claude/skills/` (`compose-field-guide`,
