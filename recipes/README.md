@@ -28,6 +28,9 @@ inline where an application requires them.
 | [ollama](ollama/docker-compose.yml) | Ollama model server + Open WebUI | Writable root filesystem (Open WebUI) |
 | [immich](immich/docker-compose.yml) | Immich photo library + ML + Valkey + PostgreSQL | Entrypoint capabilities (database, Valkey), writable root filesystem |
 | [arr](arr/docker-compose.yml) | Prowlarr, Sonarr, Radarr and Seerr | Entrypoint capabilities + `KILL` (s6 init), writable root filesystem |
+| [syncthing](syncthing/docker-compose.yml) | Syncthing file sync | None — every default applies |
+| [beszel](beszel/docker-compose.yml) | Beszel monitoring hub + agent | Agent only: host networking, Docker socket (read-only) |
+| [stirling-pdf](stirling-pdf/docker-compose.yml) | Stirling-PDF toolbox | Entrypoint capabilities, writable root filesystem |
 
 ---
 

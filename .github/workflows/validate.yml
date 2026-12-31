@@ -122,6 +122,12 @@ jobs:
             file: recipes/immich/docker-compose.yml
           - name: arr
             file: recipes/arr/docker-compose.yml
+          - name: syncthing
+            file: recipes/syncthing/docker-compose.yml
+          - name: beszel
+            file: recipes/beszel/docker-compose.yml
+          - name: stirling-pdf
+            file: recipes/stirling-pdf/docker-compose.yml
           - name: nextcloud
             file: recipes/nextcloud/docker-compose.yml
           - name: pihole

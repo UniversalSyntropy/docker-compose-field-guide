@@ -71,6 +71,8 @@
   (model API on localhost only, telemetry off)
 - **Recipes (wave 2):** Immich (server, machine learning, Valkey and its own PostgreSQL image)
   and the *arr suite (Prowlarr, Sonarr, Radarr, Seerr) with one shared data root
+- **Recipes (wave 3):** Syncthing (web UI on localhost until a password is set), Beszel (hub,
+  with the agent behind a Compose profile) and Stirling-PDF
 - `scripts/boot-test.sh` prints each container's healthcheck output when a boot fails, and
   generates 64-character throwaway secrets
 - **Skills and a command line tool** — a second, lower-token route beside the MCP server.

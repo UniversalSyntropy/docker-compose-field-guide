@@ -1,0 +1,9 @@
+# Pin audit accept list for stirlingtools/stirling-pdf
+# Read by scripts/pin-audit.sh. Each entry has a reason and an expiry date;
+# after that date the finding fails the audit again and must be re-checked.
+# Accept a finding only when the pinned tag is the newest one and upstream
+# has not shipped a fix.
+vulnerabilities:
+  - id: CVE-2026-59414
+    statement: "Accepted 2026-12-31. In the bundled Spring Boot security library (4.1.2), part of the web server. 3.6.3 was the newest tag. Keep Stirling-PDF LAN-only until a release ships 4.1.3 or newer. Re-check at every release."
+    expired_at: 2027-01-31
