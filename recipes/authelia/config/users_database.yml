@@ -1,0 +1,16 @@
+# Authelia users — https://www.authelia.com/reference/guides/passwords/
+#
+# The example user below is disabled, and its hash is of a random password
+# that was thrown away: nobody can sign in with it. To make your own user:
+#   1. Generate a hash:
+#        docker run --rm -it authelia/authelia:4.39.28 authelia crypto hash generate argon2
+#   2. Replace the password value below with the printed hash
+#   3. Set your name, email, and disabled: false
+users:
+  admin:
+    disabled: true
+    displayname: 'Admin'
+    password: '$argon2id$v=19$m=65536,t=3,p=4$6qMQrr54WbW76A++w1J2tw$bkA+l+3gTNKfKwUpc/mF0/z39do6C6kAGCcWTmHCJbc'
+    email: 'admin@example.com'
+    groups:
+      - 'admins'

@@ -1,0 +1,50 @@
+# Authelia configuration — https://www.authelia.com/configuration/
+# Replace example.com with your own domain throughout.
+# Secrets are not in this file: docker-compose.yml passes them as files.
+
+server:
+  address: 'tcp://0.0.0.0:9091'
+
+log:
+  level: 'info'
+
+theme: 'auto'
+
+totp:
+  issuer: 'example.com'
+
+# Users live in a file. For more than a handful of users, use LDAP.
+authentication_backend:
+  file:
+    path: '/config/users_database.yml'
+
+# Who may reach what. The default below asks every user for a password.
+# Add rules to require two-factor for sensitive services, for example:
+#   rules:
+#     - domain: 'vault.example.com'
+#       policy: 'two_factor'
+access_control:
+  default_policy: 'one_factor'
+
+session:
+  cookies:
+    # The cookie is valid for this domain and its subdomains
+    - domain: 'example.com'
+      # The public address of the login page — must be HTTPS
+      authelia_url: 'https://auth.example.com'
+
+# Brute-force protection: 3 failures in 2 minutes bans for 5 minutes
+regulation:
+  max_retries: 3
+  find_time: '2 minutes'
+  ban_time: '5 minutes'
+
+storage:
+  local:
+    path: '/data/db.sqlite3'
+
+# Password-reset and enrolment messages are written to a file, so the stack
+# works with no mail server. Replace with `smtp:` to send real email.
+notifier:
+  filesystem:
+    filename: '/data/notification.txt'

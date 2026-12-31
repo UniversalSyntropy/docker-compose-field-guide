@@ -107,6 +107,8 @@ jobs:
           - name: traefik
             file: recipes/traefik/docker-compose.yml
             override: .github/boot-test/traefik.override.yml
+          - name: authelia
+            file: recipes/authelia/docker-compose.yml
           - name: jellyfin
             file: recipes/jellyfin/docker-compose.yml
           - name: adguard-home

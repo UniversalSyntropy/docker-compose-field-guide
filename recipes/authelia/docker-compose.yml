@@ -1,0 +1,116 @@
+# =============================================================================
+# RECIPE: Authelia — Single Sign-On in Front of Your Services
+# =============================================================================
+# A hardened Authelia deployment: one login page (with optional two-factor)
+# that your reverse proxy consults before it lets a request through. It
+# gives sign-in to services that have none of their own.
+#
+# Authelia does nothing alone. It needs a reverse proxy with HTTPS in front
+# (recipes/caddy or recipes/traefik) and a real domain: its session cookie
+# only works over HTTPS, on a domain it is configured for.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#   - A reverse proxy with HTTPS, and a domain
+#
+# Usage:
+#   cd recipes/authelia
+#   # 1. Three secrets:
+#   mkdir -p secrets
+#   openssl rand -hex 32 > secrets/authelia_session_secret.txt
+#   openssl rand -hex 32 > secrets/authelia_storage_encryption_key.txt
+#   openssl rand -hex 32 > secrets/authelia_jwt_secret.txt
+#   # 2. Edit config/configuration.yml — replace example.com with your domain.
+#   # 3. Create your user. Generate a password hash, then put it in
+#   #    config/users_database.yml and set `disabled: false`:
+#   docker run --rm -it authelia/authelia:4.39.28 authelia crypto hash generate argon2
+#   # 4. Authelia runs as PUID:PGID (default 1000:1000) and must own its data:
+#   mkdir -p ${DATA_DIR:-/mnt/data}/authelia
+#   sudo chown 1000:1000 ${DATA_DIR:-/mnt/data}/authelia
+#   docker compose config --quiet
+#   docker compose up -d
+#
+# Then tell the proxy to ask Authelia. With Caddy, per protected site:
+#   app.example.com {
+#       forward_auth authelia:9091 {
+#           uri /api/authz/forward-auth
+#           copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+#       }
+#       reverse_proxy app:8080
+#   }
+# and one site for the login page itself:
+#   auth.example.com {
+#       reverse_proxy authelia:9091
+#   }
+#
+# The storage encryption key protects two-factor secrets in the database.
+# Lose it and every user must enrol again. Back it up with the data.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+
+  authelia:
+    image: authelia/authelia:4.39.28
+    <<: *default-security
+    user: "${PUID:-1000}:${PGID:-1000}"  # Non-root — owns the data directory
+    read_only: true                      # Writes only to /data
+    tmpfs:
+      - /tmp
+    volumes:
+      - ./config:/config                 # configuration.yml and users_database.yml
+      - ${DATA_DIR:-/mnt/data}/authelia:/data
+    secrets:
+      - authelia_session_secret
+      - authelia_storage_encryption_key
+      - authelia_jwt_secret
+    ports:
+      # Localhost only — the reverse proxy is the way in. If the proxy runs
+      # in Docker, it reaches Authelia over the `proxy` network below.
+      - "127.0.0.1:9091:9091"
+    environment:
+      - TZ=${TZ:-UTC}
+      # Authelia reads any setting from a file when the name ends _FILE
+      - AUTHELIA_SESSION_SECRET_FILE=/run/secrets/authelia_session_secret
+      - AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE=/run/secrets/authelia_storage_encryption_key
+      - AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE=/run/secrets/authelia_jwt_secret
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 150
+    stop_grace_period: 15s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # The image ships this script; stated here so the timing is explicit
+      test: ["CMD", "/app/healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    name: proxy                          # The network recipes/caddy and recipes/traefik create
+    driver: bridge
+
+secrets:
+  authelia_session_secret:
+    file: ./secrets/authelia_session_secret.txt
+  authelia_storage_encryption_key:
+    file: ./secrets/authelia_storage_encryption_key.txt
+  authelia_jwt_secret:
+    file: ./secrets/authelia_jwt_secret.txt
