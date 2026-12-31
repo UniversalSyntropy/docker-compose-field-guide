@@ -65,6 +65,8 @@
   CI starts a throwaway WireGuard server, so the tunnel is boot-tested for real
 - **Recipes (wave 2):** Jellyfin (non-root, read-only, media mounted read-only) and AdGuard
   Home (the second DNS filter, compared with Pi-hole)
+- **Recipes (wave 2):** Paperless-ngx with Valkey and PostgreSQL, and Ollama with Open WebUI
+  (model API on localhost only, telemetry off)
 - `scripts/boot-test.sh` prints each container's healthcheck output when a boot fails, and
   generates 64-character throwaway secrets
 - **Skills and a command line tool** — a second, lower-token route beside the MCP server.

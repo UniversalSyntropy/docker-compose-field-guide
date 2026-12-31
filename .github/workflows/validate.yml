@@ -112,6 +112,10 @@ jobs:
           - name: adguard-home
             file: recipes/adguard-home/docker-compose.yml
             override: .github/boot-test/adguard-home.override.yml
+          - name: paperless-ngx
+            file: recipes/paperless-ngx/docker-compose.yml
+          - name: ollama
+            file: recipes/ollama/docker-compose.yml
           - name: nextcloud
             file: recipes/nextcloud/docker-compose.yml
           - name: pihole
