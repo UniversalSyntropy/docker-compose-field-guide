@@ -1,0 +1,89 @@
+# =============================================================================
+# RECIPE: wg-easy — A WireGuard VPN Server with a Web UI
+# =============================================================================
+# A hardened wg-easy deployment: a WireGuard server for reaching your home
+# network from outside, with a web page to add devices and show their QR
+# codes. This is the "way in" recipe — recipes/gluetun is the opposite
+# direction (a client that sends traffic out through a provider).
+#
+# A VPN server needs real network privileges. This recipe gives it the one
+# capability that covers them and nothing else.
+#
+# Requirements:
+#   - Docker Engine 24+ on Linux, with the WireGuard kernel module
+#   - Docker Compose v2
+#   - UDP port 51820 forwarded from your router to this host
+#
+# Usage:
+#   cd recipes/wg-easy
+#   # Load the kernel module on the host once (and at boot):
+#   sudo modprobe wireguard
+#   echo wireguard | sudo tee /etc/modules-load.d/wireguard.conf
+#   docker compose config --quiet
+#   docker compose up -d
+#
+# Access:
+#   Web UI: http://<host-ip>:51821 — the first visit runs the setup page,
+#   where you set the admin account and the public address of this server.
+#   Do not forward 51821 from your router. Only 51820/udp faces the internet.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  wg-easy:
+    image: ghcr.io/wg-easy/wg-easy:15.5.0
+    # --- Security ---
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      # EXCEPTION: creates the WireGuard interface, routes and firewall
+      # rules. That is NET_ADMIN.
+      # Compensation: every other capability dropped. Upstream also adds
+      # SYS_MODULE so the container can load the kernel module itself; this
+      # recipe loads it on the host (see Usage) so the container cannot
+      # load kernel modules at all.
+      - NET_ADMIN
+    sysctls:
+      # Forward packets between the VPN and your network
+      - net.ipv4.ip_forward=1
+      - net.ipv4.conf.all.src_valid_mark=1
+    # EXCEPTION: writable root filesystem — the firewall tools keep lock
+    # and state files outside the config volume.
+    volumes:
+      # Server and client keys. Back this directory up; protect it like a
+      # password store.
+      - ${DATA_DIR:-/mnt/data}/wg-easy:/etc/wireguard
+    ports:
+      - "51820:51820/udp"                # WireGuard — the only port to forward
+      - "51821:51821/tcp"                # Web UI — LAN only
+    environment:
+      - TZ=${TZ:-UTC}
+      # The web UI refuses plain HTTP unless told otherwise. On a LAN with
+      # no reverse proxy, allow it. Remove this line behind HTTPS.
+      - INSECURE=true
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 150
+    stop_grace_period: 15s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:51821"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - vpn
+
+networks:
+  vpn:
+    driver: bridge

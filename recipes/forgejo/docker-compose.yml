@@ -1,0 +1,149 @@
+# =============================================================================
+# RECIPE: Forgejo — Self-Hosted Git Hosting
+# =============================================================================
+# A hardened Forgejo deployment with PostgreSQL: Git hosting with pull
+# requests, issues, packages and CI runners. Forgejo is the community-run
+# fork of Gitea; a Gitea setup is almost the same.
+#
+# This recipe uses the `-rootless` image. It never runs as root, so it
+# needs no capabilities at all — the entrypoint exception that most
+# database-backed recipes carry applies here only to PostgreSQL.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#
+# Usage:
+#   cd recipes/forgejo
+#   mkdir -p secrets
+#   openssl rand -hex 24 > secrets/forgejo_db_password.txt
+#   # Forgejo runs as UID 1000 and must own its two directories:
+#   mkdir -p ${DATA_DIR:-/mnt/data}/forgejo/data ${DATA_DIR:-/mnt/data}/forgejo/config
+#   sudo chown -R 1000:1000 ${DATA_DIR:-/mnt/data}/forgejo/data ${DATA_DIR:-/mnt/data}/forgejo/config
+#   docker compose config --quiet
+#   docker compose up -d
+#
+# Access:
+#   Web UI: http://<host-ip>:3000 — the first visit runs the install page.
+#   The database fields are filled in already. The first account you
+#   register is the admin.
+#   Git over SSH: ssh://git@<host-ip>:2222/<user>/<repo>.git
+#
+# Gotcha (SSH port): port 22 on the host belongs to the host's own SSH
+# server. Forgejo's SSH is published on 2222; FORGEJO__server__SSH_PORT
+# below makes the clone addresses it shows say 2222 too.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Forgejo — web UI (3000) and Git over SSH (2222)
+  # ---------------------------------------------------------------------------
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:17.0.5-rootless
+    <<: *default-security
+    user: "1000:1000"                    # The rootless image's own user
+    read_only: true                      # Writes only to its two volumes
+    tmpfs:
+      - /tmp
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/forgejo/data:/var/lib/gitea
+      - ${DATA_DIR:-/mnt/data}/forgejo/config:/etc/gitea
+      - /etc/localtime:/etc/localtime:ro
+    secrets:
+      - forgejo_db_password
+    ports:
+      - "3000:3000"
+      - "2222:2222"                      # Git over SSH
+    environment:
+      - TZ=${TZ:-UTC}
+      # Forgejo turns FORGEJO__section__KEY into an app.ini setting, and
+      # reads the value from a file when the name ends __FILE
+      - FORGEJO__database__DB_TYPE=postgres
+      - FORGEJO__database__HOST=forgejo-db:5432
+      - FORGEJO__database__NAME=forgejo
+      - FORGEJO__database__USER=forgejo
+      - FORGEJO__database__PASSWD__FILE=/run/secrets/forgejo_db_password
+      - FORGEJO__server__ROOT_URL=${FORGEJO_ROOT_URL:-http://localhost:3000/}
+      - FORGEJO__server__SSH_PORT=2222
+    mem_limit: 1g
+    cpus: 2.0
+    pids_limit: 300
+    stop_grace_period: 30s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:3000/api/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 45s
+    depends_on:
+      forgejo-db:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL
+  # ---------------------------------------------------------------------------
+  forgejo-db:
+    image: postgres:18.7
+    <<: *default-security
+    # EXCEPTION: the entrypoint starts as root, takes ownership of the data
+    # directory, then drops to the postgres user (BEST-PRACTICES.md §3.2).
+    # Compensation: only these five are added back, no-new-privileges stays,
+    # backend-only network, no published port.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    volumes:
+      # Postgres 18+ keeps data in a folder per major version under this path
+      - ${DATA_DIR:-/mnt/data}/forgejo/postgres:/var/lib/postgresql
+    secrets:
+      - forgejo_db_password
+    environment:
+      - POSTGRES_DB=forgejo
+      - POSTGRES_USER=forgejo
+      - POSTGRES_PASSWORD_FILE=/run/secrets/forgejo_db_password
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+    stop_grace_period: 30s               # Time to flush WAL on shutdown
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U forgejo -d forgejo"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - backend
+
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: true                       # No route out: the database stays private
+
+secrets:
+  forgejo_db_password:
+    file: ./secrets/forgejo_db_password.txt

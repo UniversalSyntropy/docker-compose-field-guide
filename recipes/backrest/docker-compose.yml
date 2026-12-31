@@ -1,0 +1,97 @@
+# =============================================================================
+# RECIPE: Backrest — Scheduled, Encrypted Backups of Your Stacks
+# =============================================================================
+# Backrest is a web UI and scheduler for restic: encrypted, deduplicated
+# backups to a local disk, a NAS, or cloud storage (S3, B2, SFTP and more).
+# This is the working example for BEST-PRACTICES.md §13 — point it at the
+# same data directory your other recipes write to.
+#
+# A backup tool is unusual in one way: its whole job is to read every
+# other stack's files, whoever owns them. This recipe gives it that right
+# as one narrow capability, read-only, and nothing else.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#   - Somewhere to put backups that is NOT the disk being backed up
+#
+# Usage:
+#   cd recipes/backrest
+#   # BACKUP_SOURCE is what to back up; BACKUP_TARGET is a local repository
+#   # folder (skip it for cloud-only repositories).
+#   BACKUP_SOURCE=/mnt/data BACKUP_TARGET=/mnt/backup docker compose up -d
+#
+# Access:
+#   Web UI: http://<host-ip>:9898 — the first visit asks you to set a login.
+#   Then add a repository (path /repos for a local one) and a plan with
+#   /userdata as its path.
+#
+# Two things only you can do: write the repository password down somewhere
+# off this host — without it the backups are unreadable — and test a
+# restore before you need one.
+#
+# Databases: a file copy of a running database can be inconsistent. Add a
+# dump step before the backup (BEST-PRACTICES.md §13).
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  backrest:
+    image: garethgeorge/backrest:v1.15.1
+    hostname: backrest                   # restic records this name in every snapshot
+    # --- Security ---
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      # EXCEPTION: reads files owned by any user, to back them up.
+      # DAC_READ_SEARCH is exactly that: read and list, bypassing file
+      # permissions. It cannot write, change ownership or do anything else.
+      # Compensation: the source is also mounted read-only, and every other
+      # capability stays dropped.
+      - DAC_READ_SEARCH
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/backrest/data:/data
+      - ${DATA_DIR:-/mnt/data}/backrest/config:/config
+      - ${DATA_DIR:-/mnt/data}/backrest/cache:/cache
+      # What to back up — read-only: a backup must never change its source
+      - ${BACKUP_SOURCE:-${DATA_DIR:-/mnt/data}}:/userdata:ro
+      # Where a local repository lives — a different disk from the source
+      - ${BACKUP_TARGET:-${DATA_DIR:-/mnt/data}/backrest/repos}:/repos
+    ports:
+      - "9898:9898"
+    environment:
+      - TZ=${TZ:-UTC}
+      - BACKREST_PORT=0.0.0.0:9898
+      - BACKREST_DATA=/data
+      - BACKREST_CONFIG=/config/config.json
+      - XDG_CACHE_HOME=/cache
+      - TMPDIR=/tmp
+    mem_limit: 1g                        # restic holds its index in memory
+    cpus: 2.0
+    pids_limit: 200
+    stop_grace_period: 60s               # Let a running backup stop cleanly
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:9898"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - backup
+
+networks:
+  backup:
+    driver: bridge

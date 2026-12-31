@@ -331,7 +331,11 @@ The [annotated template](docker-compose.yml) is a copy-paste starting point.
 │   ├── arr/docker-compose.yml             ← Prowlarr, Sonarr, Radarr and Seerr
 │   ├── syncthing/docker-compose.yml       ← Syncthing file sync
 │   ├── beszel/docker-compose.yml          ← Beszel monitoring (hub + agent)
-│   └── stirling-pdf/docker-compose.yml    ← Stirling-PDF toolbox
+│   ├── stirling-pdf/docker-compose.yml    ← Stirling-PDF toolbox
+│   ├── forgejo/docker-compose.yml         ← Forgejo Git hosting + PostgreSQL
+│   ├── wg-easy/docker-compose.yml         ← wg-easy WireGuard VPN server
+│   ├── mosquitto/                         ← Mosquitto + Zigbee2MQTT (compose file + config)
+│   └── backrest/docker-compose.yml        ← Backrest backups (restic)
 ├── docs/
 │   ├── BEST-PRACTICES.md                  ← Best practices (21 sections)
 │   ├── DOCKER-BASICS.md                   ← New to Docker? Start here

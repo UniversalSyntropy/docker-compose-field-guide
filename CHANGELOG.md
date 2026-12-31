@@ -73,6 +73,9 @@
   and the *arr suite (Prowlarr, Sonarr, Radarr, Seerr) with one shared data root
 - **Recipes (wave 3):** Syncthing (web UI on localhost until a password is set), Beszel (hub,
   with the agent behind a Compose profile) and Stirling-PDF
+- **Recipes (wave 3):** Forgejo (rootless image, no capabilities), wg-easy (`NET_ADMIN` only —
+  the kernel module is loaded on the host), Mosquitto with Zigbee2MQTT, and Backrest (one
+  read-only capability for backups)
 - `scripts/boot-test.sh` prints each container's healthcheck output when a boot fails, and
   generates 64-character throwaway secrets
 - **Skills and a command line tool** — a second, lower-token route beside the MCP server.

@@ -233,6 +233,10 @@ A topical index covering every concept across all documents in this repo. Use th
 - Syncthing (file sync) — [recipes/syncthing/docker-compose.yml](../recipes/syncthing/docker-compose.yml)
 - Beszel (lightweight monitoring) — [recipes/beszel/docker-compose.yml](../recipes/beszel/docker-compose.yml)
 - Stirling-PDF (PDF toolbox) — [recipes/stirling-pdf/docker-compose.yml](../recipes/stirling-pdf/docker-compose.yml)
+- Forgejo (Git hosting) — [recipes/forgejo/docker-compose.yml](../recipes/forgejo/docker-compose.yml)
+- wg-easy (WireGuard VPN server) — [recipes/wg-easy/docker-compose.yml](../recipes/wg-easy/docker-compose.yml)
+- Mosquitto + Zigbee2MQTT (MQTT and Zigbee) — [recipes/mosquitto/docker-compose.yml](../recipes/mosquitto/docker-compose.yml)
+- Backrest (scheduled backups) — [recipes/backrest/docker-compose.yml](../recipes/backrest/docker-compose.yml)
 
 ## Quickstart Stack & MCP Server
 

@@ -31,6 +31,10 @@ inline where an application requires them.
 | [syncthing](syncthing/docker-compose.yml) | Syncthing file sync | None — every default applies |
 | [beszel](beszel/docker-compose.yml) | Beszel monitoring hub + agent | Agent only: host networking, Docker socket (read-only) |
 | [stirling-pdf](stirling-pdf/docker-compose.yml) | Stirling-PDF toolbox | Entrypoint capabilities, writable root filesystem |
+| [forgejo](forgejo/docker-compose.yml) | Forgejo Git hosting + PostgreSQL | Entrypoint capabilities (PostgreSQL only — Forgejo runs rootless) |
+| [wg-easy](wg-easy/docker-compose.yml) | wg-easy WireGuard VPN server | `NET_ADMIN`, writable root filesystem |
+| [mosquitto](mosquitto/docker-compose.yml) | Mosquitto MQTT broker + Zigbee2MQTT | None. Zigbee2MQTT needs a radio, so CI boot-tests the broker only |
+| [backrest](backrest/docker-compose.yml) | Backrest backup scheduler (restic) | `DAC_READ_SEARCH` (read any file to back it up) |
 
 ---
 
