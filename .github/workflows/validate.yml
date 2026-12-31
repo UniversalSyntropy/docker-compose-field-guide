@@ -109,7 +109,6 @@ jobs:
             override: .github/boot-test/traefik.override.yml
           - name: authelia
             file: recipes/authelia/docker-compose.yml
-            override: .github/boot-test/authelia.override.yml
           - name: jellyfin
             file: recipes/jellyfin/docker-compose.yml
           - name: adguard-home
@@ -161,27 +160,6 @@ jobs:
       - name: Start a throwaway WireGuard server
         if: matrix.name == 'gluetun'
         run: .github/boot-test/gluetun-vpn-server.sh
-
-      - name: TEMP probe — Authelia variants
-        if: matrix.name == 'authelia'
-        run: |
-          set +e
-          cd recipes/authelia
-          mkdir -p /tmp/ad && chmod 777 /tmp/ad
-          for s in session storage jwt; do head -c 32 /dev/urandom | xxd -p -c 64 > /tmp/ad/$s.txt; done
-          base="-v $PWD/config:/config -e AUTHELIA_SESSION_SECRET_FILE=/s/session.txt -e AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE=/s/storage.txt -e AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE=/s/jwt.txt -v /tmp/ad:/s:ro"
-          run() { n=$1; shift; mkdir -p /tmp/ad/$n && chmod 777 /tmp/ad/$n
-            docker run -d --name $n $base -v /tmp/ad/$n:/data "$@" authelia/authelia:4.39.28 >/dev/null
-            sleep 12
-            echo "PROBE $n state=$(docker inspect -f '{{.State.Status}} restarts={{.RestartCount}} exit={{.State.ExitCode}}' $n)"
-            docker logs $n 2>&1 | sed 's/stack=.*//; s/time="[^"]*" //' | grep -v 'level=debug' | cut -c1-400 | head -12
-            docker rm -f $n >/dev/null; }
-          run asroot
-          run user1000 --user 1000:1000
-          run user1000-ro --user 1000:1000 --read-only --tmpfs /tmp
-          run user1000-ntp --user 1000:1000 -e AUTHELIA_NTP_DISABLE_STARTUP_CHECK=true
-          run user1000-capdrop --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges:true
-          exit 0
 
       - name: Boot the stack and wait for healthy
         env:

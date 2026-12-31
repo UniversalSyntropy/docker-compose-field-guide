@@ -66,7 +66,12 @@ services:
     image: authelia/authelia:4.39.28
     <<: *default-security
     user: "${PUID:-1000}:${PGID:-1000}"  # Non-root — owns the data directory
-    read_only: true                      # Writes only to /data
+    # EXCEPTION: writable root filesystem. With `read_only: true` Authelia
+    # stops at "Errors occurred performing startup checks" and logs no
+    # reason — a CI probe of five start variants showed read-only is the
+    # one that fails.
+    # Compensation: non-root user, all capabilities dropped,
+    # no-new-privileges.
     tmpfs:
       - /tmp
     volumes:

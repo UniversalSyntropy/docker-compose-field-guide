@@ -324,6 +324,7 @@ The [annotated template](docker-compose.yml) is a copy-paste starting point.
 │   ├── gluetun/docker-compose.yml         ← gluetun VPN + qBittorrent (VPN sidecar pattern)
 │   ├── jellyfin/docker-compose.yml        ← Jellyfin media server
 │   ├── adguard-home/docker-compose.yml    ← AdGuard Home DNS filtering
+│   ├── authelia/                          ← Authelia single sign-on (compose file + config)
 │   ├── paperless-ngx/docker-compose.yml   ← Paperless-ngx + Valkey + PostgreSQL
 │   ├── ollama/docker-compose.yml          ← Ollama + Open WebUI (local LLMs)
 │   ├── immich/docker-compose.yml          ← Immich photo library (4 services)
