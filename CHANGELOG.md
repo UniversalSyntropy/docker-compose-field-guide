@@ -59,6 +59,8 @@
   Home Assistant with Music Assistant (the guide's host-networking case)
 - **Recipes (wave 1):** Hermes Agent, an AI agent gateway — with the limits an agent runtime
   needs (own data directory only, localhost-bound ports)
+- **Recipes (wave 1):** gluetun with qBittorrent — the VPN sidecar pattern with a kill switch.
+  CI starts a throwaway WireGuard server, so the tunnel is boot-tested for real
 - `scripts/boot-test.sh` prints each container's healthcheck output when a boot fails
 - **Skills and a command line tool** — a second, lower-token route beside the MCP server.
   `mcp-server/fieldguide.py` reads the guide by section (`toc`, `section`, `search`), lists

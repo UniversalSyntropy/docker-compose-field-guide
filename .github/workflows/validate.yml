@@ -146,6 +146,16 @@ jobs:
         if: matrix.name == 'gluetun'
         run: .github/boot-test/gluetun-vpn-server.sh
 
+      - name: TEMP probe — Hermes health command with no gateway running
+        if: matrix.name == 'hermes-agent'
+        run: |
+          set +e
+          timeout 180 docker run --rm --entrypoint /opt/hermes/bin/hermes nousresearch/hermes-agent:v1.1.2 gateway status
+          echo "PROBE direct rc=$?"
+          timeout 180 docker run --rm nousresearch/hermes-agent:v1.1.2 gateway status
+          echo "PROBE via-entrypoint rc=$?"
+          exit 0
+
       - name: Boot the stack and wait for healthy
         env:
           BOOT_TEST_OVERRIDE: ${{ matrix.override }}

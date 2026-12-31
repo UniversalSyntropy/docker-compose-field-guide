@@ -320,7 +320,8 @@ The [annotated template](docker-compose.yml) is a copy-paste starting point.
 │   ├── vaultwarden/docker-compose.yml     ← Vaultwarden password manager
 │   ├── n8n/docker-compose.yml             ← n8n workflow automation + PostgreSQL
 │   ├── home-assistant/docker-compose.yml  ← Home Assistant + Music Assistant (host networking)
-│   └── hermes-agent/docker-compose.yml    ← Hermes Agent AI gateway
+│   ├── hermes-agent/docker-compose.yml    ← Hermes Agent AI gateway
+│   └── gluetun/docker-compose.yml         ← gluetun VPN + qBittorrent (VPN sidecar pattern)
 ├── docs/
 │   ├── BEST-PRACTICES.md                  ← Best practices (21 sections)
 │   ├── DOCKER-BASICS.md                   ← New to Docker? Start here
