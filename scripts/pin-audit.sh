@@ -56,15 +56,20 @@ while IFS= read -r image; do
     note="pass (accept list applied)"
     echo "accept list: ${accept_file#"$repo_root"/}"
   fi
-  if docker run --rm \
-    -v /var/run/docker.sock:/var/run/docker.sock:ro \
-    -v "${cache_dir}:/root/.cache" \
-    "${accept_args[@]+"${accept_args[@]}"}" \
-    -v "${accept_dir}/policy.rego:/policy.rego:ro" \
-    "$trivy_image" image --quiet --scanners vuln --ignore-unfixed \
-    --ignore-policy /policy.rego \
-    ${accept_args[@]+--ignorefile /accept.yaml} \
-    --severity "$severity" --exit-code 1 --no-progress "$image"; then
+  scan() {
+    docker run --rm \
+      -v /var/run/docker.sock:/var/run/docker.sock:ro \
+      -v "${cache_dir}:/root/.cache" \
+      "${accept_args[@]+"${accept_args[@]}"}" \
+      -v "${accept_dir}/policy.rego:/policy.rego:ro" \
+      "$trivy_image" image --quiet --scanners vuln --ignore-unfixed \
+      --ignore-policy /policy.rego \
+      ${accept_args[@]+--ignorefile /accept.yaml} \
+      --severity "$severity" --exit-code 1 --no-progress "$image"
+  }
+  # One retry: a scan can fail on a network or registry error, which is
+  # not a finding
+  if scan || { echo "retrying ${image} once"; sleep 5; scan; }; then
     echo "| \`${image}\` | ${note} |" >> "$summary"
   else
     echo "| \`${image}\` | **findings** |" >> "$summary"

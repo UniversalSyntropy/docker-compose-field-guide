@@ -47,12 +47,15 @@ services:
       - ALL
     cap_add:
       # EXCEPTION: creates the WireGuard interface, routes and firewall
-      # rules. That is NET_ADMIN.
+      # rules. That is NET_ADMIN, plus NET_RAW: the iptables tools open a
+      # raw socket, and without it they fail with "Permission denied (you
+      # must be root)" although the container is root.
       # Compensation: every other capability dropped. Upstream also adds
-      # SYS_MODULE so the container can load the kernel module itself; this
-      # recipe loads it on the host (see Usage) so the container cannot
+      # SYS_MODULE so the container can load kernel modules itself; this
+      # recipe loads them on the host (see Usage) so the container cannot
       # load kernel modules at all.
       - NET_ADMIN
+      - NET_RAW
     sysctls:
       # Forward packets between the VPN and your network
       - net.ipv4.ip_forward=1
