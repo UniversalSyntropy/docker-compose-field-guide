@@ -16,9 +16,11 @@
 #
 # Usage:
 #   cd recipes/wg-easy
-#   # Load the kernel module on the host once (and at boot):
-#   sudo modprobe wireguard
-#   echo wireguard | sudo tee /etc/modules-load.d/wireguard.conf
+#   # Load the kernel modules on the host once, and at every boot. wg-easy
+#   # needs WireGuard and the iptables NAT tables; without the second line
+#   # it logs "can't initialize iptables table `nat'" and the VPN is down:
+#   sudo modprobe -a wireguard ip_tables iptable_nat ip6_tables ip6table_nat
+#   printf '%s\n' wireguard ip_tables iptable_nat ip6_tables ip6table_nat | sudo tee /etc/modules-load.d/wg-easy.conf
 #   docker compose config --quiet
 #   docker compose up -d
 #
@@ -76,7 +78,9 @@ services:
     restart: unless-stopped
     logging: *default-logging
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:51821"]
+      # The web UI answers even when the tunnel failed to come up, so check
+      # the WireGuard interface itself (this is the image's own check)
+      test: ["CMD-SHELL", "wg show | grep -q interface"]
       interval: 30s
       timeout: 10s
       retries: 3

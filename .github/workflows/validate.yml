@@ -175,9 +175,11 @@ jobs:
         if: matrix.name == 'gluetun'
         run: .github/boot-test/gluetun-vpn-server.sh
 
-      - name: Load the WireGuard kernel module
+      - name: Load the WireGuard and firewall kernel modules
         if: matrix.name == 'wg-easy'
-        run: sudo modprobe wireguard
+        run: |
+          sudo modprobe -a wireguard ip_tables iptable_nat iptable_filter ip6_tables ip6table_nat ip6table_filter || true
+          lsmod | grep -E '^(wireguard|ip_tables|iptable_nat|ip6_tables|ip6table_nat) ' || true
 
       - name: Boot the stack and wait for healthy
         env:
