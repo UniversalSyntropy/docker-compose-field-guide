@@ -1,0 +1,9 @@
+# Pin audit accept list for ghcr.io/paperless-ngx/paperless-ngx
+# Read by scripts/pin-audit.sh. Each entry has a reason and an expiry date;
+# after that date the finding fails the audit again and must be re-checked.
+# Accept a finding only when the pinned tag is the newest one and upstream
+# has not shipped a fix.
+vulnerabilities:
+  - id: CVE-2026-135736
+    statement: "Accepted 2026-12-31. In the Debian ffmpeg libraries (libavcodec); 3.6.3 was the newest release at that date and the image has not been rebuilt with the fix. Re-check at expiry or at the next release."
+    expired_at: 2027-03-31
