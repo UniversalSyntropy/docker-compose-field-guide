@@ -61,7 +61,8 @@ while IFS= read -r rel; do
   secret_path="${compose_dir}/${rel}"
   if [ ! -e "$secret_path" ]; then
     mkdir -p "$(dirname "$secret_path")"
-    printf 'boot-test-%s' "$RANDOM$RANDOM" > "$secret_path"
+    # 64 hex characters: some apps reject a short key
+    printf '%s' "$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')" > "$secret_path"
     created_secrets+=("$secret_path")
   fi
 done < <(sed -n 's/^[[:space:]]*file:[[:space:]]*\([^[:space:]#]*\).*/\1/p' "$compose_file")

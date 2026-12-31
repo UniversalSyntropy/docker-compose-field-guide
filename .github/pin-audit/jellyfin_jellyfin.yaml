@@ -1,0 +1,24 @@
+# Pin audit accept list for jellyfin/jellyfin
+# Read by scripts/pin-audit.sh. Each entry has a reason and an expiry date;
+# after that date the finding fails the audit again and must be re-checked.
+# Accept a finding only when the pinned tag is the newest one and upstream
+# has not shipped a fix.
+vulnerabilities:
+  - id: CVE-2026-111497
+    statement: "Accepted 2026-12-31. 10.11.11 was the newest tag at that date; the fix is in a Debian package the image has not been rebuilt with. Re-check at expiry or at the next release."
+    expired_at: 2027-03-31
+  - id: CVE-2026-13221
+    statement: "Accepted 2026-12-31. 10.11.11 was the newest tag at that date; the fix is in a Debian package the image has not been rebuilt with. Re-check at expiry or at the next release."
+    expired_at: 2027-03-31
+  - id: CVE-2026-42496
+    statement: "Accepted 2026-12-31. 10.11.11 was the newest tag at that date; the fix is in a Debian package the image has not been rebuilt with. Re-check at expiry or at the next release."
+    expired_at: 2027-03-31
+  - id: CVE-2026-8376
+    statement: "Accepted 2026-12-31. 10.11.11 was the newest tag at that date; the fix is in a Debian package the image has not been rebuilt with. Re-check at expiry or at the next release."
+    expired_at: 2027-03-31
+  - id: CVE-2026-70188
+    statement: "Accepted 2026-12-31. In the bundled ASP.NET Core runtime (9.0.16), which serves the web UI. 10.11.11 was the newest tag. Keep Jellyfin LAN-only until a release ships 9.0.21 or newer. Re-check at every release."
+    expired_at: 2027-01-31
+  - id: CVE-2026-88092
+    statement: "Accepted 2026-12-31. In the bundled ASP.NET Core runtime (9.0.16), which serves the web UI. 10.11.11 was the newest tag. Keep Jellyfin LAN-only until a release ships 9.0.21 or newer. Re-check at every release."
+    expired_at: 2027-01-31

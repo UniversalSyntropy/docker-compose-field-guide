@@ -223,6 +223,8 @@ A topical index covering every concept across all documents in this repo. Use th
 - Home Assistant + Music Assistant — [recipes/home-assistant/docker-compose.yml](../recipes/home-assistant/docker-compose.yml)
 - Hermes Agent (AI agent gateway) — [recipes/hermes-agent/docker-compose.yml](../recipes/hermes-agent/docker-compose.yml)
 - gluetun + qBittorrent (VPN sidecar) — [recipes/gluetun/docker-compose.yml](../recipes/gluetun/docker-compose.yml)
+- Jellyfin (media server) — [recipes/jellyfin/docker-compose.yml](../recipes/jellyfin/docker-compose.yml)
+- AdGuard Home (DNS filtering) — [recipes/adguard-home/docker-compose.yml](../recipes/adguard-home/docker-compose.yml)
 
 ## Quickstart Stack & MCP Server
 

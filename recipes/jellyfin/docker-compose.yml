@@ -1,0 +1,92 @@
+# =============================================================================
+# RECIPE: Jellyfin — Self-Hosted Media Server
+# =============================================================================
+# A hardened Jellyfin deployment: a media server for films, series and music
+# with no account, licence or telemetry.
+#
+# Runs as a non-root user with a read-only root filesystem and no
+# capabilities. Media is mounted read-only: Jellyfin never needs to change
+# your files.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#
+# Usage:
+#   cd recipes/jellyfin
+#   # Jellyfin runs as PUID:PGID (default 1000:1000). That user must own the
+#   # config and cache directories and be able to read the media:
+#   mkdir -p ${DATA_DIR:-/mnt/data}/jellyfin/config ${DATA_DIR:-/mnt/data}/jellyfin/cache
+#   sudo chown -R 1000:1000 ${DATA_DIR:-/mnt/data}/jellyfin
+#   MEDIA_DIR=/path/to/your/media docker compose up -d
+#
+# Access:
+#   Web UI: http://<host-ip>:8096 — the first visit runs the setup wizard.
+#
+# Keep it on the LAN, or behind a reverse proxy with HTTPS. On 2026-12-31 the
+# newest Jellyfin image still shipped an ASP.NET Core runtime with two known
+# critical CVEs (see .github/pin-audit/jellyfin_jellyfin.yaml). Do not
+# forward port 8096 from the internet.
+#
+# Hardware transcoding (Intel/AMD GPU): see the `devices:` note below.
+# Without it Jellyfin transcodes on the CPU, which the limits below cap.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+
+  jellyfin:
+    image: jellyfin/jellyfin:10.11.11
+    <<: *default-security
+    user: "${PUID:-1000}:${PGID:-1000}"  # Non-root — owns config and cache
+    read_only: true                      # Writes only to /config and /cache
+    tmpfs:
+      - /tmp
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/jellyfin/config:/config
+      # Transcodes and image cache — safe to delete, can grow large
+      - ${DATA_DIR:-/mnt/data}/jellyfin/cache:/cache
+      # Read-only: Jellyfin never changes your media files
+      - ${MEDIA_DIR:-${DATA_DIR:-/mnt/data}/media}:/media:ro
+    # Hardware transcoding: pass the GPU render device, and add the
+    # container user to the host's `render` group (find the id with
+    # `getent group render`). One device, not `privileged: true`.
+    # devices:
+    #   - /dev/dri/renderD128:/dev/dri/renderD128
+    # group_add:
+    #   - "993"
+    ports:
+      - "8096:8096"
+    environment:
+      - TZ=${TZ:-UTC}
+    mem_limit: 2g                        # A CPU transcode of 4K needs more
+    cpus: 4.0
+    pids_limit: 500
+    stop_grace_period: 30s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # The image ships a check against its /health endpoint; stated here
+      # so the timing is explicit
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1:8096/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - media
+
+networks:
+  media:
+    driver: bridge

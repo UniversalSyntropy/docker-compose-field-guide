@@ -321,7 +321,9 @@ The [annotated template](docker-compose.yml) is a copy-paste starting point.
 │   ├── n8n/docker-compose.yml             ← n8n workflow automation + PostgreSQL
 │   ├── home-assistant/docker-compose.yml  ← Home Assistant + Music Assistant (host networking)
 │   ├── hermes-agent/docker-compose.yml    ← Hermes Agent AI gateway
-│   └── gluetun/docker-compose.yml         ← gluetun VPN + qBittorrent (VPN sidecar pattern)
+│   ├── gluetun/docker-compose.yml         ← gluetun VPN + qBittorrent (VPN sidecar pattern)
+│   ├── jellyfin/docker-compose.yml        ← Jellyfin media server
+│   └── adguard-home/docker-compose.yml    ← AdGuard Home DNS filtering
 ├── docs/
 │   ├── BEST-PRACTICES.md                  ← Best practices (21 sections)
 │   ├── DOCKER-BASICS.md                   ← New to Docker? Start here
