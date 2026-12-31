@@ -1,0 +1,204 @@
+# =============================================================================
+# RECIPE: Paperless-ngx — Document Management with OCR
+# =============================================================================
+# A hardened Paperless-ngx deployment: scan or drop documents into a folder
+# and it files, OCRs and indexes them. Three services: the app, a Valkey
+# task queue and PostgreSQL.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#
+# Usage:
+#   cd recipes/paperless-ngx
+#   mkdir -p secrets
+#   openssl rand -hex 24 > secrets/paperless_db_password.txt
+#   openssl rand -hex 32 > secrets/paperless_secret_key.txt
+#   # The first admin account — change the password after the first login:
+#   openssl rand -base64 18 > secrets/paperless_admin_password.txt
+#   docker compose config --quiet
+#   docker compose up -d
+#
+# Access:
+#   Web UI: http://<host-ip>:8000 — user `admin`, password from the secret file.
+#   Drop files into ${DATA_DIR}/paperless/consume to import them.
+#
+# Behind a reverse proxy, set PAPERLESS_URL to the public address
+# (https://paperless.example.com) or logins fail with a CSRF error.
+#
+# Backup: export regularly with the built-in exporter — it writes a
+# restorable copy to the export directory (BEST-PRACTICES.md §13):
+#   docker compose exec paperless document_exporter ../export
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Paperless-ngx — web UI, consumer and task workers in one container
+  # ---------------------------------------------------------------------------
+  paperless:
+    image: ghcr.io/paperless-ngx/paperless-ngx:3.6.3
+    <<: *default-security
+    # EXCEPTION: the image starts as root under s6-overlay, chowns its data
+    # directories, then runs every service as USERMAP_UID. The init needs
+    # these to do that, and KILL to stop services that run as that user
+    # (BEST-PRACTICES.md §3.2).
+    # Compensation: nothing else is added, no-new-privileges stays, and the
+    # application itself runs non-root.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - KILL
+      - SETGID
+      - SETUID
+    # EXCEPTION: writable root filesystem — s6-overlay and the OCR tools
+    # write outside the data volumes.
+    tmpfs:
+      - /tmp
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/paperless/data:/usr/src/paperless/data
+      - ${DATA_DIR:-/mnt/data}/paperless/media:/usr/src/paperless/media
+      - ${DATA_DIR:-/mnt/data}/paperless/export:/usr/src/paperless/export
+      - ${DATA_DIR:-/mnt/data}/paperless/consume:/usr/src/paperless/consume
+    secrets:
+      - paperless_db_password
+      - paperless_secret_key
+      - paperless_admin_password
+    ports:
+      - "8000:8000"
+    environment:
+      - PAPERLESS_TIME_ZONE=${TZ:-UTC}
+      - PAPERLESS_URL=${PAPERLESS_URL:-http://localhost:8000}
+      - PAPERLESS_OCR_LANGUAGE=${PAPERLESS_OCR_LANGUAGE:-eng}
+      - USERMAP_UID=${PUID:-1000}        # Owner of the files on the host
+      - USERMAP_GID=${PGID:-1000}
+      # --- Queue and database ---
+      - PAPERLESS_REDIS=redis://paperless-broker:6379
+      - PAPERLESS_DBHOST=paperless-db
+      - PAPERLESS_DBNAME=paperless
+      - PAPERLESS_DBUSER=paperless
+      # Paperless reads a setting from a file when the name ends _FILE
+      - PAPERLESS_DBPASS_FILE=/run/secrets/paperless_db_password
+      - PAPERLESS_SECRET_KEY_FILE=/run/secrets/paperless_secret_key
+      # --- First admin account, created on the first start only ---
+      - PAPERLESS_ADMIN_USER=admin
+      - PAPERLESS_ADMIN_PASSWORD_FILE=/run/secrets/paperless_admin_password
+    mem_limit: 2g                        # OCR of large scans is memory-hungry
+    cpus: 2.0
+    pids_limit: 500
+    stop_grace_period: 30s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--show-error", "--location", "--max-time", "5", "--output", "/dev/null", "http://127.0.0.1:8000"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s                  # First start runs database migrations
+    depends_on:
+      paperless-db:
+        condition: service_healthy
+      paperless-broker:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+
+  # ---------------------------------------------------------------------------
+  # Valkey — task queue (a drop-in, open-source Redis fork)
+  # ---------------------------------------------------------------------------
+  paperless-broker:
+    image: valkey/valkey:9.2.2-alpine
+    <<: *default-security
+    # EXCEPTION: the entrypoint starts as root, chowns /data, then drops to
+    # the valkey user — it needs these three capabilities to do that.
+    # Compensation: everything else stays dropped, read-only root filesystem.
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/paperless/broker:/data
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 100
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - backend
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL — document index and metadata
+  # ---------------------------------------------------------------------------
+  paperless-db:
+    image: postgres:18.7
+    <<: *default-security
+    # EXCEPTION: the entrypoint starts as root, takes ownership of the data
+    # directory, then drops to the postgres user (BEST-PRACTICES.md §3.2).
+    # Compensation: only these five are added back, no-new-privileges stays,
+    # backend-only network, no published port.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    volumes:
+      # Postgres 18+ keeps data in a folder per major version under this path
+      - ${DATA_DIR:-/mnt/data}/paperless/postgres:/var/lib/postgresql
+    secrets:
+      - paperless_db_password
+    environment:
+      - POSTGRES_DB=paperless
+      - POSTGRES_USER=paperless
+      - POSTGRES_PASSWORD_FILE=/run/secrets/paperless_db_password
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+    stop_grace_period: 30s               # Time to flush WAL on shutdown
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paperless -d paperless"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - backend
+
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: true                       # No route out: queue and database stay private
+
+secrets:
+  paperless_db_password:
+    file: ./secrets/paperless_db_password.txt
+  paperless_secret_key:
+    file: ./secrets/paperless_secret_key.txt
+  paperless_admin_password:
+    file: ./secrets/paperless_admin_password.txt

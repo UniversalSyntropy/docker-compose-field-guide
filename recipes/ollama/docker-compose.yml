@@ -1,0 +1,139 @@
+# =============================================================================
+# RECIPE: Ollama + Open WebUI — Local LLMs with a Chat Interface
+# =============================================================================
+# Ollama serves language models on your own hardware; Open WebUI is the chat
+# interface in front of it. Nothing you type leaves the host.
+#
+# This recipe runs on the CPU as shipped, which is slow but works anywhere.
+# For a GPU see the `deploy:` note on the ollama service.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#   - Disk: a model is 2 to 40 GB. RAM: a 7B model needs about 8 GB free
+#
+# Usage:
+#   cd recipes/ollama
+#   mkdir -p secrets
+#   openssl rand -hex 32 > secrets/webui_secret_key.txt
+#   docker compose config --quiet
+#   docker compose up -d
+#   # Pull a model (pick one that fits your RAM):
+#   docker compose exec ollama ollama pull llama3.2:3b
+#
+# Access:
+#   Open WebUI: http://<host-ip>:3000 — the first account you create is the admin.
+#
+# The Ollama API has no authentication. It is published on 127.0.0.1 only;
+# Open WebUI reaches it over the internal network. Do not publish it wider.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Ollama — model server (API on port 11434)
+  # ---------------------------------------------------------------------------
+  ollama:
+    image: ollama/ollama:0.40.26
+    <<: *default-security
+    read_only: true                      # Writes only to the model volume
+    tmpfs:
+      - /tmp
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/ollama/models:/root/.ollama
+    ports:
+      - "127.0.0.1:11434:11434"          # Localhost only — the API has no auth
+    environment:
+      - TZ=${TZ:-UTC}
+      - OLLAMA_KEEP_ALIVE=5m             # Unload an idle model after 5 minutes
+    # NVIDIA GPU: install the NVIDIA Container Toolkit on the host, then
+    # uncomment. This replaces nothing above — capabilities stay dropped.
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+    mem_limit: 8g                        # Must exceed the size of your largest model
+    cpus: 4.0
+    pids_limit: 300
+    stop_grace_period: 15s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # Gotcha: the image has no curl or wget. The CLI talks to the server
+      # and fails when it is down.
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - llm
+
+  # ---------------------------------------------------------------------------
+  # Open WebUI — chat interface (web UI on port 3000)
+  # ---------------------------------------------------------------------------
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:0.14.3
+    <<: *default-security
+    # EXCEPTION: writable root filesystem — the app downloads its embedding
+    # model and writes caches outside the data volume on first start.
+    # Compensation: capabilities dropped, no-new-privileges.
+    tmpfs:
+      - /tmp
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/ollama/open-webui:/app/backend/data
+    secrets:
+      - webui_secret_key
+    ports:
+      - "3000:8080"
+    environment:
+      - TZ=${TZ:-UTC}
+      - OLLAMA_BASE_URL=http://ollama:11434
+      # Signs login sessions. Open WebUI reads it from a file when the name
+      # ends _FILE; without it a new key is made on every recreate and
+      # everyone is signed out.
+      - WEBUI_SECRET_KEY_FILE=/run/secrets/webui_secret_key
+      # --- Privacy: no usage telemetry ---
+      - ANONYMIZED_TELEMETRY=false
+      - DO_NOT_TRACK=true
+      - SCARF_NO_ANALYTICS=true
+    mem_limit: 2g
+    cpus: 2.0
+    pids_limit: 300
+    stop_grace_period: 15s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s                 # First start downloads an embedding model
+    depends_on:
+      ollama:
+        condition: service_healthy
+    networks:
+      - llm
+
+networks:
+  llm:
+    driver: bridge
+
+secrets:
+  webui_secret_key:
+    file: ./secrets/webui_secret_key.txt

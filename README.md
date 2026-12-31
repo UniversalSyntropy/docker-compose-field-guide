@@ -323,7 +323,9 @@ The [annotated template](docker-compose.yml) is a copy-paste starting point.
 │   ├── hermes-agent/docker-compose.yml    ← Hermes Agent AI gateway
 │   ├── gluetun/docker-compose.yml         ← gluetun VPN + qBittorrent (VPN sidecar pattern)
 │   ├── jellyfin/docker-compose.yml        ← Jellyfin media server
-│   └── adguard-home/docker-compose.yml    ← AdGuard Home DNS filtering
+│   ├── adguard-home/docker-compose.yml    ← AdGuard Home DNS filtering
+│   ├── paperless-ngx/docker-compose.yml   ← Paperless-ngx + Valkey + PostgreSQL
+│   └── ollama/docker-compose.yml          ← Ollama + Open WebUI (local LLMs)
 ├── docs/
 │   ├── BEST-PRACTICES.md                  ← Best practices (21 sections)
 │   ├── DOCKER-BASICS.md                   ← New to Docker? Start here
