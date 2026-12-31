@@ -222,6 +222,7 @@ A topical index covering every concept across all documents in this repo. Use th
 - n8n (workflow automation + PostgreSQL) — [recipes/n8n/docker-compose.yml](../recipes/n8n/docker-compose.yml)
 - Home Assistant + Music Assistant — [recipes/home-assistant/docker-compose.yml](../recipes/home-assistant/docker-compose.yml)
 - Hermes Agent (AI agent gateway) — [recipes/hermes-agent/docker-compose.yml](../recipes/hermes-agent/docker-compose.yml)
+- gluetun + qBittorrent (VPN sidecar) — [recipes/gluetun/docker-compose.yml](../recipes/gluetun/docker-compose.yml)
 
 ## Quickstart Stack & MCP Server
 

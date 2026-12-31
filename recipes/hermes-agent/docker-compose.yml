@@ -90,8 +90,11 @@ services:
     logging: *default-logging
     healthcheck:
       # The gateway runs under a supervisor inside the container, so "the
-      # container is up" does not mean the gateway is. Ask the CLI.
-      test: ["CMD", "hermes", "gateway", "status"]
+      # container is up" does not mean the gateway is. Its health endpoint
+      # answers on localhost even when the API server is off.
+      # Gotcha: `hermes gateway status` is no use here — it exits 0 whether
+      # or not the gateway runs.
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1:8642/health"]
       interval: 30s
       timeout: 15s
       retries: 3

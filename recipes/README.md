@@ -20,6 +20,7 @@ inline where an application requires them.
 | [n8n](n8n/docker-compose.yml) | n8n workflow automation + PostgreSQL | Entrypoint capabilities (PostgreSQL) |
 | [home-assistant](home-assistant/docker-compose.yml) | Home Assistant + Music Assistant | Host networking (device discovery), writable root filesystem |
 | [hermes-agent](hermes-agent/docker-compose.yml) | Hermes Agent AI gateway | Entrypoint capabilities + `KILL` (s6 init), writable root filesystem |
+| [gluetun](gluetun/docker-compose.yml) | gluetun VPN client + qBittorrent routed through it | `NET_ADMIN` (tunnel and firewall), writable root filesystem |
 
 ---
 

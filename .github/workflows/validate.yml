@@ -125,6 +125,9 @@ jobs:
             file: recipes/home-assistant/docker-compose.yml
           - name: hermes-agent
             file: recipes/hermes-agent/docker-compose.yml
+          - name: gluetun
+            file: recipes/gluetun/docker-compose.yml
+            override: .github/boot-test/gluetun.override.yml
     steps:
       - uses: actions/checkout@v7
 
@@ -137,6 +140,11 @@ jobs:
           sed -i 's|image: your-app:1.0.0|image: nginxinc/nginx-unprivileged:1.27-alpine|' docker-compose.yml
           sed -i 's|http://localhost:8080/health"|http://localhost:8080/"|' docker-compose.yml
           grep -n 'nginx-unprivileged\|localhost:8080/"' docker-compose.yml
+
+      # gluetun is healthy only with a working tunnel, so give it a real one
+      - name: Start a throwaway WireGuard server
+        if: matrix.name == 'gluetun'
+        run: .github/boot-test/gluetun-vpn-server.sh
 
       - name: Boot the stack and wait for healthy
         env:
