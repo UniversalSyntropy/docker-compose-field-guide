@@ -23,6 +23,11 @@
 # Access:
 #   Web UI: http://<host-ip>:8096 — the first visit runs the setup wizard.
 #
+# Keep it on the LAN, or behind a reverse proxy with HTTPS. On 2026-12-31 the
+# newest Jellyfin image still shipped an ASP.NET Core runtime with two known
+# critical CVEs (see .github/pin-audit/jellyfin_jellyfin.yaml). Do not
+# forward port 8096 from the internet.
+#
 # Hardware transcoding (Intel/AMD GPU): see the `devices:` note below.
 # Without it Jellyfin transcodes on the CPU, which the limits below cap.
 # =============================================================================
