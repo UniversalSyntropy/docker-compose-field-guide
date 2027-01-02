@@ -1,0 +1,81 @@
+# =============================================================================
+# RECIPE: Audiobookshelf — Audiobooks and Podcasts
+# =============================================================================
+# A hardened Audiobookshelf deployment: a server for audiobooks and podcasts
+# with phone apps that remember your place.
+#
+# Runs as a non-root user with a read-only root filesystem and no
+# capabilities. Your audiobooks are mounted read-only.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#
+# Usage:
+#   cd recipes/audiobookshelf
+#   # The container runs as PUID:PGID (default 1000:1000). That user must
+#   # own config and metadata, and be able to read the audiobooks:
+#   mkdir -p ${DATA_DIR:-/mnt/data}/audiobookshelf/config ${DATA_DIR:-/mnt/data}/audiobookshelf/metadata
+#   sudo chown -R 1000:1000 ${DATA_DIR:-/mnt/data}/audiobookshelf
+#   AUDIOBOOKS_DIR=/path/to/audiobooks docker compose up -d
+#
+# Access:
+#   Web UI: http://<host-ip>:13378 — the first visit creates the admin account.
+#
+# Keep it on the LAN, or behind a reverse proxy with HTTPS. On 2027-01-02 the
+# newest release still bundled four Node packages with known critical CVEs
+# (see .github/pin-audit/ghcr.io_advplyr_audiobookshelf.yaml).
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+
+  audiobookshelf:
+    image: ghcr.io/advplyr/audiobookshelf:3.0.1
+    <<: *default-security
+    user: "${PUID:-1000}:${PGID:-1000}"  # Non-root — owns config and metadata
+    read_only: true                      # Writes only to /config and /metadata
+    tmpfs:
+      - /tmp
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/audiobookshelf/config:/config
+      # Covers, downloaded podcast episodes and the search cache
+      - ${DATA_DIR:-/mnt/data}/audiobookshelf/metadata:/metadata
+      # Read-only: the server never changes your files
+      - ${AUDIOBOOKS_DIR:-${DATA_DIR:-/mnt/data}/audiobooks}:/audiobooks:ro
+    ports:
+      - "13378:13378"
+    environment:
+      - TZ=${TZ:-UTC}
+      # The image listens on port 80 by default, which a non-root user
+      # cannot bind. 13378 needs no capability.
+      - PORT=13378
+    mem_limit: 1g
+    cpus: 2.0
+    pids_limit: 300
+    stop_grace_period: 20s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:13378/healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - media
+
+networks:
+  media:
+    driver: bridge

@@ -237,6 +237,10 @@ A topical index covering every concept across all documents in this repo. Use th
 - wg-easy (WireGuard VPN server) — [recipes/wg-easy/docker-compose.yml](../recipes/wg-easy/docker-compose.yml)
 - Mosquitto + Zigbee2MQTT (MQTT and Zigbee) — [recipes/mosquitto/docker-compose.yml](../recipes/mosquitto/docker-compose.yml)
 - Backrest (scheduled backups) — [recipes/backrest/docker-compose.yml](../recipes/backrest/docker-compose.yml)
+- Memos (notes) — [recipes/memos/docker-compose.yml](../recipes/memos/docker-compose.yml)
+- Audiobookshelf (audiobooks and podcasts) — [recipes/audiobookshelf/docker-compose.yml](../recipes/audiobookshelf/docker-compose.yml)
+- Actual Budget (personal finance) — [recipes/actual/docker-compose.yml](../recipes/actual/docker-compose.yml)
+- Excalidraw (whiteboard) — [recipes/excalidraw/docker-compose.yml](../recipes/excalidraw/docker-compose.yml)
 
 ## Quickstart Stack & MCP Server
 

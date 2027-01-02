@@ -1,0 +1,86 @@
+# =============================================================================
+# RECIPE: Excalidraw — A Whiteboard in the Browser
+# =============================================================================
+# A hardened Excalidraw deployment: the hand-drawn-style whiteboard, served
+# from your own host. It is a static site — drawings stay in the browser
+# that made them, and the container stores nothing.
+#
+# Two things this recipe shows:
+#   - Pinning by digest. Excalidraw publishes no version tags, only
+#     `latest` and per-commit tags. A digest is the exact image, and
+#     Dependabot can still propose a newer one.
+#   - A stateless service. No volume, no data, nothing to back up.
+#
+# The image is rebuilt rarely: the newest one was eight months old on
+# 2027-01-02 and carries two unpatched Alpine CVEs (see
+# .github/pin-audit/excalidraw_excalidraw.yaml). It serves static files only.
+#
+# Not included: live collaboration between people needs a separate room
+# server. This recipe is the single-user whiteboard.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#
+# Usage:
+#   cd recipes/excalidraw
+#   docker compose up -d
+#
+# Access:
+#   Web UI: http://<host-ip>:5000
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  excalidraw:
+    # `latest` on 2027-01-02, built 2026-05-06
+    image: excalidraw/excalidraw@sha256:f7ee194addd607bf831d2af0f0a34463dd4225e426cf35199ef0b12a803398e9
+    # --- Security ---
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      # EXCEPTION: the image is nginx, which starts as root, binds port 80,
+      # takes ownership of its cache folders and runs its workers as an
+      # unprivileged user (BEST-PRACTICES.md §3.2).
+      # Compensation: only these four are added back, read-only root
+      # filesystem, no volume, no-new-privileges.
+      - CHOWN
+      - NET_BIND_SERVICE
+      - SETGID
+      - SETUID
+    read_only: true
+    tmpfs:
+      # nginx writes its PID file and request buffers; nothing persists
+      - /tmp
+      - /var/cache/nginx
+      - /var/run
+    ports:
+      - "5000:80"
+    environment:
+      - TZ=${TZ:-UTC}
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 100
+    stop_grace_period: 10s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:80"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - tools
+
+networks:
+  tools:
+    driver: bridge

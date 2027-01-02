@@ -1,0 +1,12 @@
+# Pin audit accept list for excalidraw/excalidraw
+# Read by scripts/pin-audit.sh. Each entry has a reason and an expiry date;
+# after that date the finding fails the audit again and must be re-checked.
+# Accept a finding only when the pinned tag is the newest one and upstream
+# has not shipped a fix.
+vulnerabilities:
+  - id: CVE-2026-111497
+    statement: "Accepted 2027-01-02. In an Alpine package of the newest published image (built 2026-05-06); upstream has not rebuilt it. The container serves static files only. Re-check at expiry."
+    expired_at: 2027-04-02
+  - id: CVE-2026-31789
+    statement: "Accepted 2027-01-02. In an Alpine package of the newest published image (built 2026-05-06); upstream has not rebuilt it. The container serves static files only. Re-check at expiry."
+    expired_at: 2027-04-02

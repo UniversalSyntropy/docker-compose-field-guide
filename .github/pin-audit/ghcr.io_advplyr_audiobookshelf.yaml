@@ -1,0 +1,18 @@
+# Pin audit accept list for ghcr.io/advplyr/audiobookshelf
+# Read by scripts/pin-audit.sh. Each entry has a reason and an expiry date;
+# after that date the finding fails the audit again and must be re-checked.
+# Accept a finding only when the pinned tag is the newest one and upstream
+# has not shipped a fix.
+vulnerabilities:
+  - id: CVE-2025-7783
+    statement: "Accepted 2027-01-02. In a Node package bundled with 3.0.1, the newest release at that date. The package is part of the web server: keep Audiobookshelf LAN-only or behind a reverse proxy. Re-check at every release."
+    expired_at: 2027-02-02
+  - id: CVE-2026-59873
+    statement: "Accepted 2027-01-02. In a Node package bundled with 3.0.1, the newest release at that date. The package is part of the web server: keep Audiobookshelf LAN-only or behind a reverse proxy. Re-check at every release."
+    expired_at: 2027-02-02
+  - id: CVE-2026-69240
+    statement: "Accepted 2027-01-02. In a Node package bundled with 3.0.1, the newest release at that date. The package is part of the web server: keep Audiobookshelf LAN-only or behind a reverse proxy. Re-check at every release."
+    expired_at: 2027-02-02
+  - id: CVE-2026-90711
+    statement: "Accepted 2027-01-02. In a Node package bundled with 3.0.1, the newest release at that date. The package is part of the web server: keep Audiobookshelf LAN-only or behind a reverse proxy. Re-check at every release."
+    expired_at: 2027-02-02

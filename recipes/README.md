@@ -35,6 +35,10 @@ inline where an application requires them.
 | [wg-easy](wg-easy/docker-compose.yml) | wg-easy WireGuard VPN server | `NET_ADMIN`, `NET_RAW`, writable root filesystem |
 | [mosquitto](mosquitto/docker-compose.yml) | Mosquitto MQTT broker + Zigbee2MQTT | None. Zigbee2MQTT needs a radio, so CI boot-tests the broker only |
 | [backrest](backrest/docker-compose.yml) | Backrest backup scheduler (restic) | `DAC_READ_SEARCH` (read any file to back it up) |
+| [memos](memos/docker-compose.yml) | Memos notes | None — every default applies |
+| [audiobookshelf](audiobookshelf/docker-compose.yml) | Audiobookshelf audiobooks and podcasts | None — every default applies |
+| [actual](actual/docker-compose.yml) | Actual Budget personal finance | None — every default applies |
+| [excalidraw](excalidraw/docker-compose.yml) | Excalidraw whiteboard (stateless, pinned by digest) | Entrypoint capabilities + `NET_BIND_SERVICE` (nginx) |
 
 ---
 
