@@ -245,6 +245,10 @@ A topical index covering every concept across all documents in this repo. Use th
 - cloudflared (Cloudflare Tunnel) — [recipes/cloudflared/docker-compose.yml](../recipes/cloudflared/docker-compose.yml)
 - Plex Media Server — [recipes/plex/docker-compose.yml](../recipes/plex/docker-compose.yml)
 - Duplicati (backups) — [recipes/duplicati/docker-compose.yml](../recipes/duplicati/docker-compose.yml)
+- FreshRSS (feed reader) — [recipes/freshrss/docker-compose.yml](../recipes/freshrss/docker-compose.yml)
+- BookStack (wiki) — [recipes/bookstack/docker-compose.yml](../recipes/bookstack/docker-compose.yml)
+- Firefly III (personal finance) — [recipes/firefly-iii/docker-compose.yml](../recipes/firefly-iii/docker-compose.yml)
+- Linkwarden (bookmarks) — [recipes/linkwarden/docker-compose.yml](../recipes/linkwarden/docker-compose.yml)
 
 ## Quickstart Stack & MCP Server
 

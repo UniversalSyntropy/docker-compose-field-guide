@@ -1,0 +1,149 @@
+# =============================================================================
+# RECIPE: Firefly III — Personal Finance Manager
+# =============================================================================
+# A hardened Firefly III deployment: the app (non-root) and PostgreSQL.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#
+# Usage:
+#   cd recipes/firefly-iii
+#   mkdir -p secrets
+#   # No trailing newline in these two files — printf, not echo:
+#   printf '%s' "$(openssl rand -hex 24)" > secrets/firefly_db_password.txt
+#   printf 'base64:%s' "$(openssl rand -base64 32)" > secrets/firefly_app_key.txt
+#   chmod 644 secrets/*.txt              # the container user (33) must read them
+#   # The app runs as user 33 (www-data) and must own its upload folder:
+#   sudo mkdir -p ${DATA_DIR:-/mnt/data}/firefly-iii/upload
+#   sudo chown 33:33 ${DATA_DIR:-/mnt/data}/firefly-iii/upload
+#   docker compose config --quiet
+#   docker compose up -d
+#
+# Access:
+#   Web UI: http://<host-ip>:8080 — register the first account; it becomes
+#   the owner.
+#
+# Behind a reverse proxy, set APP_URL to the public address and
+# TRUSTED_PROXIES to the proxy's address.
+#
+# Recurring transactions need a daily cron call — see the Firefly III
+# documentation, "cron jobs".
+#
+# Backup: dump the database and copy the upload folder (BEST-PRACTICES.md §13):
+#   docker compose exec firefly-db pg_dump -U firefly firefly > firefly.sql
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Firefly III — web UI and API
+  # ---------------------------------------------------------------------------
+  firefly:
+    image: fireflyiii/core:version-6.7.25
+    <<: *default-security                # Runs as www-data (33); no capabilities needed
+    # EXCEPTION: writable root filesystem — the start scripts write caches
+    # and compiled views under /var/www/html/storage.
+    tmpfs:
+      - /tmp
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/firefly-iii/upload:/var/www/html/storage/upload
+    secrets:
+      - firefly_db_password
+      - firefly_app_key
+    ports:
+      - "8080:8080"
+    environment:
+      - TZ=${TZ:-UTC}
+      - APP_URL=${APP_URL:-http://localhost:8080}
+      - TRUSTED_PROXIES=${TRUSTED_PROXIES:-}
+      - DB_CONNECTION=pgsql
+      - DB_HOST=firefly-db
+      - DB_PORT=5432
+      - DB_DATABASE=firefly
+      - DB_USERNAME=firefly
+      # Firefly III reads a setting from a file when the name ends _FILE
+      - DB_PASSWORD_FILE=/run/secrets/firefly_db_password
+      - APP_KEY_FILE=/run/secrets/firefly_app_key
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--show-error", "--max-time", "5", "--output", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s                 # First start runs database migrations
+    depends_on:
+      firefly-db:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL — accounts and transactions
+  # ---------------------------------------------------------------------------
+  firefly-db:
+    image: postgres:18.7
+    <<: *default-security
+    # EXCEPTION: the entrypoint starts as root, takes ownership of the data
+    # directory, then drops to the postgres user (BEST-PRACTICES.md §3.2).
+    # Compensation: only these five are added back, no-new-privileges stays,
+    # backend-only network, no published port.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    volumes:
+      # Postgres 18+ keeps data in a folder per major version under this path
+      - ${DATA_DIR:-/mnt/data}/firefly-iii/postgres:/var/lib/postgresql
+    secrets:
+      - firefly_db_password
+    environment:
+      - POSTGRES_DB=firefly
+      - POSTGRES_USER=firefly
+      - POSTGRES_PASSWORD_FILE=/run/secrets/firefly_db_password
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+    stop_grace_period: 30s               # Time to flush WAL on shutdown
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U firefly -d firefly"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - backend
+
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: true                       # No route out: the database stays private
+
+secrets:
+  firefly_db_password:
+    file: ./secrets/firefly_db_password.txt
+  firefly_app_key:
+    file: ./secrets/firefly_app_key.txt

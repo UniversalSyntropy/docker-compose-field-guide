@@ -153,6 +153,14 @@ jobs:
             file: recipes/plex/docker-compose.yml
           - name: duplicati
             file: recipes/duplicati/docker-compose.yml
+          - name: freshrss
+            file: recipes/freshrss/docker-compose.yml
+          - name: bookstack
+            file: recipes/bookstack/docker-compose.yml
+          - name: firefly-iii
+            file: recipes/firefly-iii/docker-compose.yml
+          - name: linkwarden
+            file: recipes/linkwarden/docker-compose.yml
           - name: nextcloud
             file: recipes/nextcloud/docker-compose.yml
           - name: pihole

@@ -1,0 +1,162 @@
+# =============================================================================
+# RECIPE: BookStack — Self-Hosted Wiki
+# =============================================================================
+# A hardened BookStack deployment: the LinuxServer.io image and MariaDB.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#
+# Usage:
+#   cd recipes/bookstack
+#   mkdir -p secrets
+#   openssl rand -hex 24 > secrets/bookstack_db_password.txt
+#   openssl rand -hex 24 > secrets/bookstack_db_root_password.txt
+#   # The application key must be 32 random bytes in this exact form:
+#   echo "base64:$(openssl rand -base64 32)" > secrets/bookstack_app_key.txt
+#   docker compose config --quiet
+#   docker compose up -d
+#
+# Access:
+#   Web UI: http://<host-ip>:6875
+#   First login: admin@admin.com / password — change both at once.
+#
+# Set APP_URL to the exact address you browse to. BookStack builds every
+# link from it; a wrong value breaks the login page.
+#
+# Backup: dump the database and copy ${DATA_DIR}/bookstack/config
+# (BEST-PRACTICES.md §13):
+#   docker compose exec bookstack-db sh -c \
+#     'mariadb-dump -u root -p"$(cat /run/secrets/bookstack_db_root_password)" bookstack' > bookstack.sql
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # BookStack — web UI (nginx + PHP under s6-overlay)
+  # ---------------------------------------------------------------------------
+  bookstack:
+    image: lscr.io/linuxserver/bookstack:version-v26.12.1
+    <<: *default-security
+    # EXCEPTION: the image starts as root under s6-overlay, chowns /config,
+    # binds port 80, then runs nginx workers and PHP as PUID. The init needs
+    # these to do that, and KILL to stop services that run as that user
+    # (BEST-PRACTICES.md §3.2).
+    # Compensation: nothing else is added, no-new-privileges stays, and the
+    # application itself runs non-root.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - KILL
+      - NET_BIND_SERVICE
+      - SETGID
+      - SETUID
+    # EXCEPTION: writable root filesystem — s6-overlay writes its service
+    # tree outside the data volume.
+    tmpfs:
+      - /tmp
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/bookstack/config:/config
+    secrets:
+      - bookstack_db_password
+      - bookstack_app_key
+    ports:
+      - "6875:80"
+    environment:
+      - TZ=${TZ:-UTC}
+      - PUID=${PUID:-1000}               # Owner of the files on the host
+      - PGID=${PGID:-1000}
+      - APP_URL=${APP_URL:-http://localhost:6875}
+      - DB_HOST=bookstack-db
+      - DB_PORT=3306
+      - DB_DATABASE=bookstack
+      - DB_USERNAME=bookstack
+      # The image reads a setting from a file when the name starts FILE__
+      - FILE__DB_PASSWORD=/run/secrets/bookstack_db_password
+      - FILE__APP_KEY=/run/secrets/bookstack_app_key
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # /status reports the database, cache and session state
+      test: ["CMD", "curl", "--fail", "--silent", "--show-error", "--max-time", "5", "--output", "/dev/null", "http://127.0.0.1:80/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s                  # First start runs database migrations
+    depends_on:
+      bookstack-db:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+
+  # ---------------------------------------------------------------------------
+  # MariaDB — wiki content
+  # ---------------------------------------------------------------------------
+  bookstack-db:
+    image: mariadb:11.8.10
+    <<: *default-security
+    # EXCEPTION: the entrypoint starts as root, takes ownership of the data
+    # directory, then drops to the mysql user (BEST-PRACTICES.md §3.2).
+    # Compensation: only these four are added back, no-new-privileges stays,
+    # backend-only network, no published port.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETGID
+      - SETUID
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/bookstack/db:/var/lib/mysql
+    secrets:
+      - bookstack_db_root_password
+      - bookstack_db_password
+    environment:
+      - MARIADB_ROOT_PASSWORD_FILE=/run/secrets/bookstack_db_root_password
+      - MARIADB_DATABASE=bookstack
+      - MARIADB_USER=bookstack
+      - MARIADB_PASSWORD_FILE=/run/secrets/bookstack_db_password
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+    stop_grace_period: 30s               # Database needs time to flush
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - backend
+
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: true                       # No route out: the database stays private
+
+secrets:
+  bookstack_db_password:
+    file: ./secrets/bookstack_db_password.txt
+  bookstack_db_root_password:
+    file: ./secrets/bookstack_db_root_password.txt
+  bookstack_app_key:
+    file: ./secrets/bookstack_app_key.txt
