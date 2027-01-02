@@ -144,6 +144,15 @@ jobs:
             file: recipes/actual/docker-compose.yml
           - name: excalidraw
             file: recipes/excalidraw/docker-compose.yml
+          - name: portainer
+            file: recipes/portainer/docker-compose.yml
+          - name: cloudflared
+            file: recipes/cloudflared/docker-compose.yml
+            override: .github/boot-test/cloudflared.override.yml
+          - name: plex
+            file: recipes/plex/docker-compose.yml
+          - name: duplicati
+            file: recipes/duplicati/docker-compose.yml
           - name: nextcloud
             file: recipes/nextcloud/docker-compose.yml
           - name: pihole

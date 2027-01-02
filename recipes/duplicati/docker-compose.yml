@@ -1,0 +1,95 @@
+# =============================================================================
+# RECIPE: Duplicati — Encrypted Backups with a Web UI
+# =============================================================================
+# A hardened Duplicati deployment: scheduled, encrypted, deduplicated
+# backups to a local disk, a NAS or cloud storage, set up in a browser.
+#
+# Duplicati or Backrest? Both are in this repo and do the same job; run
+# one. Duplicati has the friendlier setup pages and its own backup format.
+# Backrest (recipes/backrest) drives restic, whose repositories any restic
+# client can read.
+#
+# Like any backup tool, it must read every other stack's files. This recipe
+# gives it that right as one narrow, read-only capability.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#   - Somewhere to put backups that is NOT the disk being backed up
+#
+# Usage:
+#   cd recipes/duplicati
+#   BACKUP_SOURCE=/mnt/data BACKUP_TARGET=/mnt/backup docker compose up -d
+#   # The first start makes a random UI password. Get the sign-in link, then
+#   # set your own password in Settings:
+#   docker compose logs duplicati | grep -i signin
+#
+# Access:
+#   Web UI: http://<host-ip>:8200
+#   In a backup job, the data to protect is under /source and a local
+#   destination is /backups.
+#
+# Two things only you can do: keep the backup passphrase somewhere off this
+# host — without it the backups are unreadable — and test a restore before
+# you need one. Databases need a dump step first (BEST-PRACTICES.md §13).
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  duplicati:
+    image: duplicati/duplicati:2.4.1.2
+    hostname: duplicati                  # Recorded in each backup
+    # --- Security ---
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      # EXCEPTION: runs as root and reads files owned by any user, to back
+      # them up. DAC_READ_SEARCH is exactly that: read and list, bypassing
+      # file permissions. It cannot write or change ownership.
+      # Compensation: the source is also mounted read-only, and every other
+      # capability stays dropped.
+      - DAC_READ_SEARCH
+    # EXCEPTION: writable root filesystem — the server unpacks updates and
+    # keeps runtime files outside /data.
+    tmpfs:
+      - /tmp
+    volumes:
+      # Settings and job databases. Duplicati keeps this folder private
+      # (mode 700) and refuses to start if it is not.
+      - ${DATA_DIR:-/mnt/data}/duplicati:/data
+      # What to back up — read-only: a backup must never change its source
+      - ${BACKUP_SOURCE:-${DATA_DIR:-/mnt/data}}:/source:ro
+      # Where a local backup lives — a different disk from the source
+      - ${BACKUP_TARGET:-${DATA_DIR:-/mnt/data}/duplicati-backups}:/backups
+    ports:
+      - "8200:8200"
+    environment:
+      - TZ=${TZ:-UTC}
+    mem_limit: 1g
+    cpus: 2.0
+    pids_limit: 200
+    stop_grace_period: 60s               # Let a running backup stop cleanly
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # Gotcha: no curl or wget in the image. bash can open a TCP
+      # connection itself; this fails when the server is not listening.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8200"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - backup
+
+networks:
+  backup:
+    driver: bridge

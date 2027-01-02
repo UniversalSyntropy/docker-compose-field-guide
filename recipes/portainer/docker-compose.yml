@@ -1,0 +1,86 @@
+# =============================================================================
+# RECIPE: Portainer CE — A Web UI for Docker
+# =============================================================================
+# A hardened Portainer deployment: a web interface to see and manage the
+# containers, images, volumes and networks on this host.
+#
+# Read this first. Portainer works by holding the Docker socket, and
+# whoever holds the Docker socket is root on the host — they can start a
+# container that mounts the whole disk. Hardening the container does not
+# change that; it is what the tool is. So the controls that matter are
+# outside it:
+#   - A strong admin password, set before the first start (below)
+#   - The UI on the LAN only — never forwarded from the internet
+#   - Nothing else given the socket (BEST-PRACTICES.md §3.5)
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#
+# Usage:
+#   cd recipes/portainer
+#   mkdir -p secrets
+#   # The admin password, 12 characters or more. Setting it here means there
+#   # is no window where the first visitor gets to choose it:
+#   openssl rand -base64 24 > secrets/portainer_admin_password.txt
+#   docker compose config --quiet
+#   docker compose up -d
+#
+# Access:
+#   Web UI: https://<host-ip>:9443 (self-signed certificate) — user `admin`,
+#   password from the secret file.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  portainer:
+    image: portainer/portainer-ce:2.45.6
+    command: ["--admin-password-file", "/run/secrets/portainer_admin_password"]
+    # --- Security ---
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true                      # Writes only to /data
+    tmpfs:
+      - /tmp
+    volumes:
+      # EXCEPTION: the Docker socket gives root-equivalent access to the
+      # host. Portainer needs to write to the Docker API, so a read-only
+      # mount or a read-only socket proxy would break it — and `:ro` on a
+      # socket does not make the API read-only in any case.
+      # Compensation: capabilities dropped, read-only root filesystem, the
+      # admin password set before first start, UI on the LAN only.
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${DATA_DIR:-/mnt/data}/portainer:/data
+    secrets:
+      - portainer_admin_password
+    ports:
+      - "9443:9443"                      # HTTPS UI
+    environment:
+      - TZ=${TZ:-UTC}
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 150
+    stop_grace_period: 15s
+    restart: unless-stopped
+    logging: *default-logging
+    # No healthcheck: the image holds one binary and no shell, curl or wget,
+    # and the binary has no health command. Watch it from outside — the
+    # Uptime Kuma service in quickstart/ can poll https://<host>:9443.
+    networks:
+      - management
+
+networks:
+  management:
+    driver: bridge
+
+secrets:
+  portainer_admin_password:
+    file: ./secrets/portainer_admin_password.txt

@@ -39,6 +39,10 @@ inline where an application requires them.
 | [audiobookshelf](audiobookshelf/docker-compose.yml) | Audiobookshelf audiobooks and podcasts | None — every default applies |
 | [actual](actual/docker-compose.yml) | Actual Budget personal finance | None — every default applies |
 | [excalidraw](excalidraw/docker-compose.yml) | Excalidraw whiteboard (stateless, pinned by digest) | Entrypoint capabilities + `NET_BIND_SERVICE` (nginx) |
+| [portainer](portainer/docker-compose.yml) | Portainer CE container manager | Docker socket (root on the host); no healthcheck (image has no shell) |
+| [cloudflared](cloudflared/docker-compose.yml) | Cloudflare Tunnel connector (no ports, no volumes) | None — every default applies |
+| [plex](plex/docker-compose.yml) | Plex Media Server | Entrypoint capabilities (s6); writable root filesystem |
+| [duplicati](duplicati/docker-compose.yml) | Duplicati backups | Root with `DAC_READ_SEARCH` only; writable root filesystem |
 
 ---
 

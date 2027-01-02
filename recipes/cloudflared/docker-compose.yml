@@ -1,0 +1,81 @@
+# =============================================================================
+# RECIPE: cloudflared — A Cloudflare Tunnel with No Open Port
+# =============================================================================
+# cloudflared dials out to Cloudflare and carries traffic for your chosen
+# hostnames back down that connection. Nothing is published: no port on
+# this host, and no port forwarded on your router.
+#
+# That makes this the tightest recipe in the repo: a non-root user, a
+# read-only root filesystem, no capabilities, no volumes and no ports.
+#
+# The trade-off is trust, not hardening: Cloudflare terminates the TLS and
+# can see the traffic. A service reached this way is on the internet — give
+# it its own sign-in (Cloudflare Access, or recipes/authelia).
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#   - A Cloudflare account with a domain, and a tunnel created in the
+#     Zero Trust dashboard (Networks > Tunnels). Copy its token.
+#
+# Usage:
+#   cd recipes/cloudflared
+#   mkdir -p secrets
+#   nano secrets/cloudflare_tunnel_token.txt     # paste the token, one line
+#   chmod 644 secrets/cloudflare_tunnel_token.txt  # the container user must read it
+#   docker compose up -d
+#
+# Route a service: attach it to the `tunnel` network below, then in the
+# dashboard add a public hostname that points to http://<service-name>:<port>.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2
+    # The metrics address also serves the readiness check used below
+    command: ["tunnel", "--no-autoupdate", "--metrics", "0.0.0.0:2000", "run"]
+    # --- Security ---
+    # The image runs as the non-root user 65532 by default
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    secrets:
+      - cloudflare_tunnel_token
+    # No `ports:` and no `volumes:` — the tunnel is outbound only
+    environment:
+      - TZ=${TZ:-UTC}
+      # cloudflared reads the token from this file
+      - TUNNEL_TOKEN_FILE=/run/secrets/cloudflare_tunnel_token
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 100
+    stop_grace_period: 15s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # Passes only while at least one connection to Cloudflare is up
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:2000", "ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - tunnel
+
+networks:
+  tunnel:
+    name: tunnel                         # Fixed name so other stacks can join
+    driver: bridge
+
+secrets:
+  cloudflare_tunnel_token:
+    file: ./secrets/cloudflare_tunnel_token.txt
