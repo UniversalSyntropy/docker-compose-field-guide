@@ -11,6 +11,10 @@
 #     Dependabot can still propose a newer one.
 #   - A stateless service. No volume, no data, nothing to back up.
 #
+# The image is rebuilt rarely: the newest one was eight months old on
+# 2027-01-02 and carries two unpatched Alpine CVEs (see
+# .github/pin-audit/excalidraw_excalidraw.yaml). It serves static files only.
+#
 # Not included: live collaboration between people needs a separate room
 # server. This recipe is the single-user whiteboard.
 #

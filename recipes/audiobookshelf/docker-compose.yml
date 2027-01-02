@@ -21,6 +21,10 @@
 #
 # Access:
 #   Web UI: http://<host-ip>:13378 — the first visit creates the admin account.
+#
+# Keep it on the LAN, or behind a reverse proxy with HTTPS. On 2027-01-02 the
+# newest release still bundled four Node packages with known critical CVEs
+# (see .github/pin-audit/ghcr.io_advplyr_audiobookshelf.yaml).
 # =============================================================================
 
 x-logging: &default-logging
