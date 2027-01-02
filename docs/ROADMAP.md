@@ -157,21 +157,20 @@ recipes (decided 2026-12-30).
 | Audiobookshelf | 5 | Single service + media mounts | Non-root user, `:ro` media |
 | BookStack | 5 | App + MariaDB | `APP_KEY` secret, MariaDB block reuse |
 | Plex | 5 | Single service | Host networking or published port trade-off, hardware transcode |
-| Firefly III | 5 | App + Postgres + cron | Scheduled job container, `APP_KEY` secret |
+| Firefly III | 5 | App + Postgres | Non-root app, `APP_KEY` secret |
 | Linkwarden | 5 | App + Postgres | Next.js app with secrets by env, healthcheck chain |
 | Memos | 5 | Single service | Smallest-recipe example: non-root, read-only |
 | Excalidraw | 5 | Single service | Stateless service, strict read-only |
 | Duplicati | 5 | Single service | Backup tool with read access to other stacks' data |
 | cloudflared | 4 | Single service | Outbound-only tunnel — no published port at all |
 | Actual Budget | 4 | Single service | Non-root, data volume ownership |
-| FreshRSS | 4 | App + Postgres | Cron inside the container, Apache capabilities |
+| FreshRSS | 4 | Single service (SQLite) | Cron inside the container, Apache capabilities |
 
 ### Backlog (not counted in the 36)
 
 Maintained and popular; build one when a wave is done or a contributor offers it: Nginx Proxy
-Manager, Pangolin, Headscale, Authentik, Pocket ID, Frigate, Dify, Karakeep, Actual Budget,
-BookStack, FreshRSS, Mealie, Linkding, Audiobookshelf, Dozzle, Portainer, Dockge, Grafana Loki,
-Diun, SeaweedFS.
+Manager, Pangolin, Headscale, Authentik, Pocket ID, Frigate, Dify, Karakeep, Mealie, Linkding,
+Dozzle, Dockge, Grafana Loki, Diun, SeaweedFS.
 
 ### Layout change: one folder per recipe
 

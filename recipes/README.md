@@ -43,6 +43,10 @@ inline where an application requires them.
 | [cloudflared](cloudflared/docker-compose.yml) | Cloudflare Tunnel connector (no ports, no volumes) | None — every default applies |
 | [plex](plex/docker-compose.yml) | Plex Media Server | Entrypoint capabilities (s6); writable root filesystem |
 | [duplicati](duplicati/docker-compose.yml) | Duplicati backups | Root with `DAC_READ_SEARCH` only; writable root filesystem |
+| [freshrss](freshrss/docker-compose.yml) | FreshRSS feed reader (SQLite) | Entrypoint capabilities + `NET_BIND_SERVICE` (Apache); writable root filesystem |
+| [bookstack](bookstack/docker-compose.yml) | BookStack wiki + MariaDB | Entrypoint capabilities (s6, nginx, MariaDB); writable root filesystem |
+| [firefly-iii](firefly-iii/docker-compose.yml) | Firefly III personal finance + PostgreSQL | Entrypoint capabilities (Postgres); writable root filesystem |
+| [linkwarden](linkwarden/docker-compose.yml) | Linkwarden bookmarks + PostgreSQL | Root with no capabilities; secrets read by a command wrapper |
 
 ---
 

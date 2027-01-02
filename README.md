@@ -343,7 +343,11 @@ The [annotated template](docker-compose.yml) is a copy-paste starting point.
 │   ├── portainer/docker-compose.yml       ← Portainer CE container manager
 │   ├── cloudflared/docker-compose.yml     ← Cloudflare Tunnel connector
 │   ├── plex/docker-compose.yml            ← Plex Media Server
-│   └── duplicati/docker-compose.yml       ← Duplicati backups
+│   ├── duplicati/docker-compose.yml       ← Duplicati backups
+│   ├── freshrss/docker-compose.yml        ← FreshRSS feed reader
+│   ├── bookstack/docker-compose.yml       ← BookStack wiki
+│   ├── firefly-iii/docker-compose.yml     ← Firefly III personal finance
+│   └── linkwarden/docker-compose.yml      ← Linkwarden bookmarks
 ├── docs/
 │   ├── BEST-PRACTICES.md                  ← Best practices (21 sections)
 │   ├── DOCKER-BASICS.md                   ← New to Docker? Start here

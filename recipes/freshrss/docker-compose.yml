@@ -1,0 +1,81 @@
+# =============================================================================
+# RECIPE: FreshRSS — Self-Hosted Feed Reader
+# =============================================================================
+# A hardened FreshRSS deployment: one container, SQLite storage, feeds
+# refreshed by the built-in cron job.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#
+# Usage:
+#   cd recipes/freshrss
+#   docker compose config --quiet
+#   docker compose up -d
+#
+# Access:
+#   Web UI: http://<host-ip>:8080 — the first visit runs the installer.
+#   Choose SQLite as the database, then create the admin account.
+#
+# Backup: stop the stack and copy ${DATA_DIR}/freshrss (BEST-PRACTICES.md §13).
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+
+  freshrss:
+    image: freshrss/freshrss:1.31.1
+    <<: *default-security
+    # EXCEPTION: the entrypoint starts as root, sets ownership of the data
+    # directory, then Apache binds port 80 and drops to the www-data user
+    # (BEST-PRACTICES.md §3.2).
+    # Compensation: only these are added back, no-new-privileges stays, and
+    # the web server workers run non-root.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - NET_BIND_SERVICE
+      - SETGID
+      - SETUID
+    # EXCEPTION: writable root filesystem — the entrypoint edits the Apache
+    # and PHP configuration at start.
+    tmpfs:
+      - /tmp
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/freshrss/data:/var/www/FreshRSS/data
+      - ${DATA_DIR:-/mnt/data}/freshrss/extensions:/var/www/FreshRSS/extensions
+    ports:
+      - "8080:80"
+    environment:
+      - TZ=${TZ:-UTC}
+      - CRON_MIN=3,33                    # Refresh feeds at minute 3 and 33 of each hour
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # The image has no curl or wget; PHP is always there
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/i/') === false ? 1 : 0);"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - frontend
+
+networks:
+  frontend:
+    driver: bridge

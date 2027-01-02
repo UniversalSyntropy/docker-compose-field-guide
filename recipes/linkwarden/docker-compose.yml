@@ -1,0 +1,155 @@
+# =============================================================================
+# RECIPE: Linkwarden — Bookmark Manager with Page Archives
+# =============================================================================
+# A hardened Linkwarden deployment: the app and PostgreSQL. Linkwarden
+# saves each bookmark with a screenshot, a PDF and a readable copy.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#
+# Usage:
+#   cd recipes/linkwarden
+#   mkdir -p secrets
+#   # Hex only: the database password goes into a connection URL
+#   openssl rand -hex 24 > secrets/linkwarden_db_password.txt
+#   openssl rand -hex 32 > secrets/linkwarden_auth_secret.txt
+#   docker compose config --quiet
+#   docker compose up -d
+#
+# Access:
+#   Web UI: http://<host-ip>:3000 — register the first account.
+#   Then set NEXT_PUBLIC_DISABLE_REGISTRATION=true and restart, unless
+#   others must sign up.
+#
+# Behind a reverse proxy, set NEXTAUTH_URL to
+# https://links.example.com/api/v1/auth or logins fail.
+#
+# Backup: dump the database and copy ${DATA_DIR}/linkwarden/data
+# (BEST-PRACTICES.md §13):
+#   docker compose exec linkwarden-db pg_dump -U linkwarden linkwarden > linkwarden.sql
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Linkwarden — web UI and archive worker
+  # ---------------------------------------------------------------------------
+  linkwarden:
+    image: ghcr.io/linkwarden/linkwarden:v2.18.0
+    <<: *default-security
+    # EXCEPTION: runs as root — the image has no non-root user.
+    # Compensation: every capability is dropped, so this root cannot change
+    # ownership, read other users' files or bind low ports;
+    # no-new-privileges stays.
+    # EXCEPTION: writable root filesystem — the web server and the headless
+    # browser write caches outside the data volume.
+    tmpfs:
+      - /tmp
+    # Linkwarden has no _FILE settings. This wrapper reads the two secrets,
+    # then runs the image's own start command unchanged.
+    command:
+      - sh
+      - -c
+      - >-
+        export NEXTAUTH_SECRET="$$(cat /run/secrets/linkwarden_auth_secret)"
+        DATABASE_URL="postgresql://linkwarden:$$(cat /run/secrets/linkwarden_db_password)@linkwarden-db:5432/linkwarden"
+        PATH=/data/node_modules/.bin:$$PATH
+        && prisma migrate deploy --schema=/data/packages/prisma/schema.prisma
+        && exec concurrently -k --kill-signal SIGKILL -n web,worker
+        "cd /data/apps/web && exec next start"
+        "cd /data/apps/worker && exec tsx worker.ts"
+    volumes:
+      # Docker creates this folder root-owned, which is what the app needs
+      - ${DATA_DIR:-/mnt/data}/linkwarden/data:/data/data
+    secrets:
+      - linkwarden_db_password
+      - linkwarden_auth_secret
+    ports:
+      - "3000:3000"
+    environment:
+      - TZ=${TZ:-UTC}
+      - NEXTAUTH_URL=${NEXTAUTH_URL:-http://localhost:3000/api/v1/auth}
+      - NEXT_PUBLIC_DISABLE_REGISTRATION=${NEXT_PUBLIC_DISABLE_REGISTRATION:-false}
+    mem_limit: 2g                        # The headless browser that archives pages is memory-hungry
+    cpus: 2.0
+    pids_limit: 500
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "/usr/bin/curl", "--silent", "--fail", "--max-time", "5", "--output", "/dev/null", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s                 # First start runs database migrations
+    depends_on:
+      linkwarden-db:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL — bookmarks and accounts
+  # ---------------------------------------------------------------------------
+  linkwarden-db:
+    image: postgres:18.7
+    <<: *default-security
+    # EXCEPTION: the entrypoint starts as root, takes ownership of the data
+    # directory, then drops to the postgres user (BEST-PRACTICES.md §3.2).
+    # Compensation: only these five are added back, no-new-privileges stays,
+    # backend-only network, no published port.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    volumes:
+      # Postgres 18+ keeps data in a folder per major version under this path
+      - ${DATA_DIR:-/mnt/data}/linkwarden/postgres:/var/lib/postgresql
+    secrets:
+      - linkwarden_db_password
+    environment:
+      - POSTGRES_DB=linkwarden
+      - POSTGRES_USER=linkwarden
+      - POSTGRES_PASSWORD_FILE=/run/secrets/linkwarden_db_password
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+    stop_grace_period: 30s               # Time to flush WAL on shutdown
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U linkwarden -d linkwarden"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - backend
+
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: true                       # No route out: the database stays private
+
+secrets:
+  linkwarden_db_password:
+    file: ./secrets/linkwarden_db_password.txt
+  linkwarden_auth_secret:
+    file: ./secrets/linkwarden_auth_secret.txt

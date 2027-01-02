@@ -61,8 +61,12 @@ while IFS= read -r rel; do
   secret_path="${compose_dir}/${rel}"
   if [ ! -e "$secret_path" ]; then
     mkdir -p "$(dirname "$secret_path")"
-    # 64 hex characters: some apps reject a short key
-    printf '%s' "$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')" > "$secret_path"
+    case "$secret_path" in
+      # Laravel apps (BookStack, Firefly III) need 32 random bytes as base64
+      *app_key*) printf 'base64:%s' "$(head -c 32 /dev/urandom | base64 | tr -d '\n')" > "$secret_path" ;;
+      # 64 hex characters: some apps reject a short key
+      *) printf '%s' "$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')" > "$secret_path" ;;
+    esac
     created_secrets+=("$secret_path")
   fi
 done < <(sed -n 's/^[[:space:]]*file:[[:space:]]*\([^[:space:]#]*\).*/\1/p' "$compose_file")
