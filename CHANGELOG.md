@@ -76,6 +76,8 @@
 - **Recipes (wave 3):** Forgejo (rootless image, no capabilities), wg-easy (`NET_ADMIN` and `NET_RAW` —
   kernel modules are loaded on the host), Mosquitto with Zigbee2MQTT, and Backrest (one
   read-only capability for backups)
+- **Recipes (wave 4):** Memos, Audiobookshelf and Actual Budget (each non-root, read-only, no
+  capabilities) and Excalidraw (stateless, pinned by image digest)
 - `scripts/boot-test.sh` prints each container's healthcheck output when a boot fails, and
   generates 64-character throwaway secrets
 - **Skills and a command line tool** — a second, lower-token route beside the MCP server.

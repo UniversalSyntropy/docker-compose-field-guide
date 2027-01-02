@@ -1,0 +1,84 @@
+# =============================================================================
+# RECIPE: Actual Budget — Local-First Personal Finance
+# =============================================================================
+# A hardened Actual Budget server: envelope budgeting whose data lives on
+# your devices and syncs through this server.
+#
+# Runs as a non-root user with a read-only root filesystem and no
+# capabilities.
+#
+# HTTPS is required for anything but localhost. The app uses a browser
+# feature (SharedArrayBuffer) that browsers only allow on a secure page, so
+# http://<host-ip>:5006 shows an error. Put it behind a reverse proxy with a
+# certificate (recipes/caddy or recipes/traefik), or reach it through an SSH
+# tunnel as http://localhost:5006.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#   - A reverse proxy with HTTPS, for use from other devices
+#
+# Usage:
+#   cd recipes/actual
+#   # Actual runs as PUID:PGID (default 1000:1000) and must own its data:
+#   mkdir -p ${DATA_DIR:-/mnt/data}/actual
+#   sudo chown 1000:1000 ${DATA_DIR:-/mnt/data}/actual
+#   docker compose up -d
+#
+# Access:
+#   https://<your-name-for-it>  (through the proxy) — the first visit sets
+#   the server password.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+
+  actual:
+    image: ghcr.io/actualbudget/actual:27.1.0
+    <<: *default-security
+    user: "${PUID:-1000}:${PGID:-1000}"  # Non-root — owns the data directory
+    read_only: true                      # Writes only to /data
+    tmpfs:
+      - /tmp
+    volumes:
+      # Budget files and the account database — this directory is the backup
+      - ${DATA_DIR:-/mnt/data}/actual:/data
+    ports:
+      # Localhost only — see the HTTPS note in the header
+      - "127.0.0.1:5006:5006"
+    environment:
+      - TZ=${TZ:-UTC}
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 150
+    stop_grace_period: 15s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # Gotcha: no curl or wget in the image. Node is always there.
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:5006/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - finance
+
+networks:
+  finance:
+    driver: bridge

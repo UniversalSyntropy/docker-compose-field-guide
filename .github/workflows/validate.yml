@@ -136,6 +136,14 @@ jobs:
             file: recipes/mosquitto/docker-compose.yml
           - name: backrest
             file: recipes/backrest/docker-compose.yml
+          - name: memos
+            file: recipes/memos/docker-compose.yml
+          - name: audiobookshelf
+            file: recipes/audiobookshelf/docker-compose.yml
+          - name: actual
+            file: recipes/actual/docker-compose.yml
+          - name: excalidraw
+            file: recipes/excalidraw/docker-compose.yml
           - name: nextcloud
             file: recipes/nextcloud/docker-compose.yml
           - name: pihole

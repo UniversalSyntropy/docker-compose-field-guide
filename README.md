@@ -335,7 +335,11 @@ The [annotated template](docker-compose.yml) is a copy-paste starting point.
 │   ├── forgejo/docker-compose.yml         ← Forgejo Git hosting + PostgreSQL
 │   ├── wg-easy/docker-compose.yml         ← wg-easy WireGuard VPN server
 │   ├── mosquitto/                         ← Mosquitto + Zigbee2MQTT (compose file + config)
-│   └── backrest/docker-compose.yml        ← Backrest backups (restic)
+│   ├── backrest/docker-compose.yml        ← Backrest backups (restic)
+│   ├── memos/docker-compose.yml           ← Memos notes
+│   ├── audiobookshelf/docker-compose.yml  ← Audiobookshelf audiobooks and podcasts
+│   ├── actual/docker-compose.yml          ← Actual Budget
+│   └── excalidraw/docker-compose.yml      ← Excalidraw whiteboard
 ├── docs/
 │   ├── BEST-PRACTICES.md                  ← Best practices (21 sections)
 │   ├── DOCKER-BASICS.md                   ← New to Docker? Start here
