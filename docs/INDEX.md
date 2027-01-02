@@ -241,6 +241,10 @@ A topical index covering every concept across all documents in this repo. Use th
 - Audiobookshelf (audiobooks and podcasts) — [recipes/audiobookshelf/docker-compose.yml](../recipes/audiobookshelf/docker-compose.yml)
 - Actual Budget (personal finance) — [recipes/actual/docker-compose.yml](../recipes/actual/docker-compose.yml)
 - Excalidraw (whiteboard) — [recipes/excalidraw/docker-compose.yml](../recipes/excalidraw/docker-compose.yml)
+- Portainer CE (container manager) — [recipes/portainer/docker-compose.yml](../recipes/portainer/docker-compose.yml)
+- cloudflared (Cloudflare Tunnel) — [recipes/cloudflared/docker-compose.yml](../recipes/cloudflared/docker-compose.yml)
+- Plex Media Server — [recipes/plex/docker-compose.yml](../recipes/plex/docker-compose.yml)
+- Duplicati (backups) — [recipes/duplicati/docker-compose.yml](../recipes/duplicati/docker-compose.yml)
 
 ## Quickstart Stack & MCP Server
 

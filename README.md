@@ -339,7 +339,11 @@ The [annotated template](docker-compose.yml) is a copy-paste starting point.
 │   ├── memos/docker-compose.yml           ← Memos notes
 │   ├── audiobookshelf/docker-compose.yml  ← Audiobookshelf audiobooks and podcasts
 │   ├── actual/docker-compose.yml          ← Actual Budget
-│   └── excalidraw/docker-compose.yml      ← Excalidraw whiteboard
+│   ├── excalidraw/docker-compose.yml      ← Excalidraw whiteboard
+│   ├── portainer/docker-compose.yml       ← Portainer CE container manager
+│   ├── cloudflared/docker-compose.yml     ← Cloudflare Tunnel connector
+│   ├── plex/docker-compose.yml            ← Plex Media Server
+│   └── duplicati/docker-compose.yml       ← Duplicati backups
 ├── docs/
 │   ├── BEST-PRACTICES.md                  ← Best practices (21 sections)
 │   ├── DOCKER-BASICS.md                   ← New to Docker? Start here

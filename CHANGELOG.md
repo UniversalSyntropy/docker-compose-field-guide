@@ -78,6 +78,8 @@
   read-only capability for backups)
 - **Recipes (wave 4):** Memos, Audiobookshelf and Actual Budget (each non-root, read-only, no
   capabilities) and Excalidraw (stateless, pinned by image digest)
+- **Recipes (wave 4):** Portainer CE (admin password from a secret), cloudflared (no ports, no
+  volumes, no capabilities), Plex Media Server and Duplicati (one read-only capability)
 - `scripts/boot-test.sh` prints each container's healthcheck output when a boot fails, and
   generates 64-character throwaway secrets
 - **Skills and a command line tool** — a second, lower-token route beside the MCP server.

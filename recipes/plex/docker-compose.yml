@@ -1,0 +1,97 @@
+# =============================================================================
+# RECIPE: Plex — Media Server
+# =============================================================================
+# A hardened Plex Media Server deployment. Plex needs a free Plex account,
+# and parts of its service run in Plex's cloud; for a server with no
+# account and no outside service, see recipes/jellyfin.
+#
+# Requirements:
+#   - Docker Engine 24+
+#   - Docker Compose v2
+#
+# Usage:
+#   cd recipes/plex
+#   MEDIA_DIR=/path/to/your/media docker compose up -d
+#
+# First setup must come from the same machine or an SSH tunnel — Plex only
+# lets a "local" browser claim a new server:
+#   ssh -L 32400:127.0.0.1:32400 <host>     then open http://localhost:32400/web
+# Or get a claim token at https://www.plex.tv/claim (valid for 4 minutes)
+# and start with:  PLEX_CLAIM=claim-xxxx docker compose up -d
+#
+# Access after setup:
+#   http://<host-ip>:32400/web
+#
+# Hardware transcoding (Intel/AMD GPU, Plex Pass): see the `devices:` note.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  plex:
+    image: plexinc/pms-docker:1.43.6.11212-fa660d0cd
+    # --- Security ---
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      # EXCEPTION: the image starts as root under s6-overlay, chowns its
+      # config, then runs the server as PLEX_UID. The init needs these to do
+      # that, and KILL to stop the server it runs as another user
+      # (BEST-PRACTICES.md §3.2).
+      # Compensation: nothing else is added, no-new-privileges stays, and the
+      # server itself runs non-root.
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - KILL
+      - SETGID
+      - SETUID
+    # EXCEPTION: writable root filesystem — s6-overlay writes to / at start
+    tmpfs:
+      - /tmp
+      # Transcodes in memory: fast, and gone on restart. Remove this line to
+      # transcode to disk if RAM is short.
+      - /transcode
+    volumes:
+      # The library database and metadata — this directory is the backup
+      - ${DATA_DIR:-/mnt/data}/plex/config:/config
+      # Read-only: Plex never needs to change your media files
+      - ${MEDIA_DIR:-${DATA_DIR:-/mnt/data}/media}:/data:ro
+    # Hardware transcoding: pass the GPU render device — one device, not
+    # `privileged: true`:
+    # devices:
+    #   - /dev/dri/renderD128:/dev/dri/renderD128
+    ports:
+      - "32400:32400"
+    environment:
+      - TZ=${TZ:-UTC}
+      - PLEX_UID=${PUID:-1000}           # Owner of the config on the host
+      - PLEX_GID=${PGID:-1000}
+      # Optional one-time claim token; it is used once and then ignored
+      - PLEX_CLAIM=${PLEX_CLAIM:-}
+    mem_limit: 2g                        # A CPU transcode of 4K needs more
+    cpus: 4.0
+    pids_limit: 500
+    stop_grace_period: 30s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # The image ships this script; stated here so the timing is explicit
+      test: ["CMD", "/healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - media
+
+networks:
+  media:
+    driver: bridge
