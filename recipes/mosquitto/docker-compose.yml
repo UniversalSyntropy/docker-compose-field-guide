@@ -1,0 +1,134 @@
+# =============================================================================
+# RECIPE: Mosquitto + Zigbee2MQTT — MQTT Broker and Zigbee Bridge
+# =============================================================================
+# Mosquitto is the MQTT broker most home automation runs on. Zigbee2MQTT
+# bridges a Zigbee USB radio to it, so Zigbee lights, sensors and switches
+# appear as MQTT topics (and in Home Assistant — see recipes/home-assistant).
+#
+# Zigbee2MQTT is behind a Compose profile: it exits at once with no radio
+# attached, so it starts only when you ask for it.
+#
+# The broker accepts connections without a password, and that is safe only
+# because of where it listens: its port is published on 127.0.0.1, and
+# Zigbee2MQTT reaches it over the stack's private network. Before you
+# publish port 1883 to the LAN, add users — see mosquitto.conf.
+#
+# Requirements:
+#   - Docker Engine 24+ on Linux
+#   - Docker Compose v2
+#   - For Zigbee2MQTT: a supported Zigbee USB adapter
+#
+# Usage:
+#   cd recipes/mosquitto
+#   # Each service runs as a fixed non-root user and must own its data:
+#   mkdir -p ${DATA_DIR:-/mnt/data}/mosquitto/data ${DATA_DIR:-/mnt/data}/mosquitto/zigbee2mqtt
+#   sudo chown 1883:1883 ${DATA_DIR:-/mnt/data}/mosquitto/data
+#   sudo chown 1000:1000 ${DATA_DIR:-/mnt/data}/mosquitto/zigbee2mqtt
+#   docker compose up -d                         # broker only
+#   # With the radio plugged in — find its stable name first:
+#   ls /dev/serial/by-id/
+#   ZIGBEE_ADAPTER=/dev/serial/by-id/<your-adapter> docker compose --profile zigbee up -d
+#
+# Access:
+#   Zigbee2MQTT web UI: http://127.0.0.1:8081 on the host (SSH tunnel from
+#   elsewhere) — it has no login as shipped.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Mosquitto — MQTT broker
+  # ---------------------------------------------------------------------------
+  mosquitto:
+    image: eclipse-mosquitto:2.0.23
+    <<: *default-security
+    # Runs as the image's own mosquitto user from the start, so the
+    # entrypoint has nothing to chown and needs no capability
+    user: "1883:1883"
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ${DATA_DIR:-/mnt/data}/mosquitto/data:/mosquitto/data
+    ports:
+      - "127.0.0.1:1883:1883"            # Localhost only — see the header
+    environment:
+      - TZ=${TZ:-UTC}
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 100
+    stop_grace_period: 10s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      # Subscribes to the broker's own uptime topic and waits for one message
+      test: ["CMD", "mosquitto_sub", "-h", "127.0.0.1", "-t", "$$SYS/broker/uptime", "-C", "1", "-W", "5"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - mqtt
+
+  # ---------------------------------------------------------------------------
+  # Zigbee2MQTT — start with --profile zigbee, radio attached
+  # ---------------------------------------------------------------------------
+  zigbee2mqtt:
+    image: koenkk/zigbee2mqtt:2.14.4
+    profiles: ["zigbee"]
+    <<: *default-security
+    user: "${PUID:-1000}:${PGID:-1000}"
+    # The serial device belongs to the host's `dialout` group. Find its id
+    # with `getent group dialout` (20 on Debian and Ubuntu).
+    group_add:
+      - "${DIALOUT_GID:-20}"
+    read_only: true
+    tmpfs:
+      - /tmp
+    devices:
+      # One device, by its stable name — not `privileged: true`, and not
+      # /dev/ttyUSB0, which changes when you replug
+      - ${ZIGBEE_ADAPTER:-/dev/ttyUSB0}:/dev/ttyACM0
+    volumes:
+      - ${DATA_DIR:-/mnt/data}/mosquitto/zigbee2mqtt:/app/data
+    ports:
+      - "127.0.0.1:8081:8080"            # Web UI — no login as shipped
+    environment:
+      - TZ=${TZ:-UTC}
+      - ZIGBEE2MQTT_CONFIG_MQTT_SERVER=mqtt://mosquitto:1883
+      - ZIGBEE2MQTT_CONFIG_SERIAL_PORT=/dev/ttyACM0
+      - ZIGBEE2MQTT_CONFIG_FRONTEND_ENABLED=true
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 150
+    stop_grace_period: 15s
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:8080"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 45s
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    networks:
+      - mqtt
+
+networks:
+  mqtt:
+    driver: bridge
