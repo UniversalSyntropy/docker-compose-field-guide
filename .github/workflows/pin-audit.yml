@@ -24,5 +24,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Free disk space on the runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android || true
+          df -h / | tail -1
       - name: Scan every pinned image for fixable critical CVEs
         run: scripts/pin-audit.sh

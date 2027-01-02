@@ -75,8 +75,11 @@ while IFS= read -r image; do
     echo "| \`${image}\` | **findings** |" >> "$summary"
     failed=$((failed + 1))
   fi
-  # Keep disk use flat: the scan is done, drop the image
+  # Keep disk use flat: the scan is done, drop the image and Trivy's copy
+  # of its layers (the vulnerability database stays cached). Without this
+  # a run over many images fills the disk and later scans fail.
   docker image rm "$image" >/dev/null 2>&1 || true
+  docker run --rm -v "${cache_dir}:/c" alpine:3.21 rm -rf /c/trivy/fanal >/dev/null 2>&1 || true
 done <<< "$images"
 
 if [ "$failed" -gt 0 ]; then
