@@ -1,0 +1,12 @@
+# Pin audit accept list for ghcr.io/linkwarden/linkwarden
+# Read by scripts/pin-audit.sh. Each entry has a reason and an expiry date;
+# after that date the finding fails the audit again and must be re-checked.
+# Accept a finding only when the pinned tag is the newest one and upstream
+# has not shipped a fix.
+vulnerabilities:
+  - id: CVE-2025-68121
+    statement: "Accepted 2027-01-02. Go standard library inside the esbuild binary, a build tool that makes no TLS connections here. v2.18.0 is the newest release. Re-check at expiry."
+    expired_at: 2027-04-02
+  - id: CVE-2026-137199
+    statement: "Accepted 2027-01-02. cross-spawn command injection that applies on Windows only; the image is Linux. v2.18.0 is the newest release. Re-check at expiry."
+    expired_at: 2027-04-02
